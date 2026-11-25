@@ -458,6 +458,7 @@ textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfd8e3;border-ra
 <script>
 /***************************************************************
  * 영공도전_jw 앱 화면
+ * VERSION 5.3   [v5.3] 관리자창(#dad)은 늘 고정 서버(DEFAULT_SERVER)로 — 링크에 딸려 온 주소는 무시, /exec 아닌 주소는 저장 안 함 — 서버 v4.2와 짝
  * VERSION 5.2   [v5.2] 🧩 조각은 하루 2개까지: 다 열면 공부 버튼 → '오늘 카드는 다 열었어요' + 🔁 복습(맞혀도 안 오름·틀리면 내려감), 단계 시험 칸 '🌙 내일 열어요', 레벨 테스트는 그림판 다 열고 2일 뒤(○월 ○일부터) — 서버 v4.1과 짝
  * VERSION 5.1   [v5.1] ☑️ 골라 섞기 공부 모드: 설정·관리자창 공부 모드에 '☑️ 골라 섞기' → 코스 체크 칸(학교 단어·토익·회화·문장 만들기) + 저장(2개 이상=골라 섞기, 1개=그 코스만, 0개=저장 안 됨), 지금 모드 표시에 고른 이름 — 서버 v4.0과 짝
  * VERSION 5.0   [v5.0] 네이버 앱 안 창도 '🔇 소리가 안 나요' 안내, 버튼은 '🌐 삼성 인터넷으로 열기', '그냥 쓸게요'를 누른 기계는 다시 안 물음
@@ -502,7 +503,7 @@ textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfd8e3;border-ra
  ***************************************************************/
 
 // ===================== 조절할 값 =====================
-const VERSION = '5.2';           // 앱 화면 버전 [v5.0]   // [v5.2]
+const VERSION = '5.3';           // 앱 화면 버전 [v5.0]   // [v5.3]
 const WV_SILENT_UA = /NAVER\(inapp/i;   // [v5.0] 소리가 안 나는 앱 안 창 알아보는 글자 (네이버 앱). 고래(Whale) 브라우저는 소리 잘 나서 안 넣음
 const DEFAULT_SERVER = 'https://script.google.com/macros/s/AKfycbyxg6fj8Jv96bb2H18uXwQ4v12fnr1goDyoLRfg_bB2gFw_qN2WpFXqlNapBOXzZVse3w/exec';   // [v4.8] 기본 서버 주소 (폰에 저장된 주소가 없으면 이걸 씀)
 const PCT_TOAST_MS = 1600;        // [v2.7] 답할 때 달성률 ▲▼ 보여 주는 시간(ms)
@@ -928,11 +929,13 @@ function readHash(){
   // #dad , #dad&s=서버주소 , #s=서버주소
   const h = decodeURIComponent(location.hash.slice(1));
   let isDad = false;
+  const okSrv = u => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u);   // [v5.3] 웹앱 /exec 주소만 (dev 주소 등은 막힘)
+  isDad = h.split('&').indexOf('dad') >= 0;   // [v5.3]
   const qs = new URLSearchParams(location.search).get('s');   // [v2.5] 크롬으로 열기 링크(?s=서버주소)
-  if(qs && /^https:\/\/script\.google\.com\//.test(qs)){ sset('yg_server', qs); history.replaceState(null,'', location.pathname + location.hash); }
+  if(qs && okSrv(qs) && !isDad) sset('yg_server', qs);   // [v5.3] 관리자창은 링크 주소를 안 따름
+  if(qs) history.replaceState(null,'', location.pathname + location.hash);
   h.split('&').forEach(p=>{
-    if(p==='dad') isDad = true;
-    if(p.indexOf('s=')===0){ const u = p.slice(2); if(/^https:\/\/script\.google\.com\//.test(u)) sset('yg_server', u); }
+    if(p.indexOf('s=')===0){ const u = p.slice(2); if(okSrv(u) && !isDad) sset('yg_server', u); }   // [v5.3]
   });
   if(h.indexOf('s=')>=0) history.replaceState(null,'', location.pathname + location.search + (isDad?'#dad':''));
   return isDad;
@@ -940,6 +943,7 @@ function readHash(){
 async function boot(){
   const isDad = readHash();
   SERVER = sget('yg_server') || DEFAULT_SERVER;   // [v4.8] 주소 칸 없이 바로 들어가요
+  if(isDad || !/\/exec$/.test(SERVER)){ SERVER = DEFAULT_SERVER; sset('yg_server', DEFAULT_SERVER); }   // [v5.3] 관리자창·잘못 저장된 주소는 고정 서버로
   ADMIN_PIN = sget('yg_admin');
   TESTING = sget('yg_test') === '1' && sget('yg_uid') === TEST_UID;   // [v3.9] 시험 사람으로 들어왔을 때만
   if(!TESTING && ADMIN_PIN){ ADMIN_PIN = ''; sset('yg_admin', ''); sset('yg_test', ''); }   // [v3.9] 예전 점검 모드는 저절로 꺼짐
