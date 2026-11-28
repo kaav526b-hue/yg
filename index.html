@@ -458,6 +458,7 @@ textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfd8e3;border-ra
 <script>
 /***************************************************************
  * 영공도전_jw 앱 화면
+ * VERSION 5.4   [v5.4] 읽어 주기: 문장 속 한국 이름(Seoyun·Mina)은 한국어 목소리로 '서윤·미나' (화면 글자는 그대로, 이름표 KO_NAMES)
  * VERSION 5.3   [v5.3] 관리자창(#dad)은 늘 고정 서버(DEFAULT_SERVER)로 — 링크에 딸려 온 주소는 무시, /exec 아닌 주소는 저장 안 함 — 서버 v4.2와 짝
  * VERSION 5.2   [v5.2] 🧩 조각은 하루 2개까지: 다 열면 공부 버튼 → '오늘 카드는 다 열었어요' + 🔁 복습(맞혀도 안 오름·틀리면 내려감), 단계 시험 칸 '🌙 내일 열어요', 레벨 테스트는 그림판 다 열고 2일 뒤(○월 ○일부터) — 서버 v4.1과 짝
  * VERSION 5.1   [v5.1] ☑️ 골라 섞기 공부 모드: 설정·관리자창 공부 모드에 '☑️ 골라 섞기' → 코스 체크 칸(학교 단어·토익·회화·문장 만들기) + 저장(2개 이상=골라 섞기, 1개=그 코스만, 0개=저장 안 됨), 지금 모드 표시에 고른 이름 — 서버 v4.0과 짝
@@ -503,7 +504,7 @@ textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfd8e3;border-ra
  ***************************************************************/
 
 // ===================== 조절할 값 =====================
-const VERSION = '5.3';           // 앱 화면 버전 [v5.0]   // [v5.3]
+const VERSION = '5.4';           // 앱 화면 버전 [v5.0]   // [v5.4]
 const WV_SILENT_UA = /NAVER\(inapp/i;   // [v5.0] 소리가 안 나는 앱 안 창 알아보는 글자 (네이버 앱). 고래(Whale) 브라우저는 소리 잘 나서 안 넣음
 const DEFAULT_SERVER = 'https://script.google.com/macros/s/AKfycbyxg6fj8Jv96bb2H18uXwQ4v12fnr1goDyoLRfg_bB2gFw_qN2WpFXqlNapBOXzZVse3w/exec';   // [v4.8] 기본 서버 주소 (폰에 저장된 주소가 없으면 이걸 씀)
 const PCT_TOAST_MS = 1600;        // [v2.7] 답할 때 달성률 ▲▼ 보여 주는 시간(ms)
@@ -714,15 +715,29 @@ function cycleSpeed(){ const s = speedState(); saveSpeed(s.n + s.d, s.d); }
 function speedButtons(){ return `<div class="row" style="flex-wrap:wrap;gap:6px">${SPEED_STEPS.map((v,i)=>`<button class="btn small ${i+1===speedStep()?'':'gray'}" style="flex:1 1 18%;padding:10px 0;font-size:13px" onclick="setSpeed(${i+1})">${SPEED_NAME[i]}</button>`).join('')}</div>`; }
 function setSpeed(n){ const s = speedState(); saveSpeed(n, n > s.n ? 1 : n < s.n ? -1 : s.d); }
 let LAST_SAY = '';
+/* [v5.4] 한국 이름은 한국어 목소리로 읽어요 (화면 글자는 그대로). 새 이름은 여기에 한 줄 더하면 돼요 */
+const KO_NAMES = { 'Seoyun': '서윤', 'Mina': '미나' };
+function koVoice(){ try{ const vs = speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang)); return vs.find(v=>/Google/i.test(v.name)) || vs[0] || null; }catch(e){ return null; } }
+function sayParts(text){   // [v5.4] 영어 조각과 한국 이름 조각으로 나눔
+  const keys = Object.keys(KO_NAMES); if(!keys.length) return [{t:text, ko:false}];
+  const re = new RegExp('\\b(' + keys.join('|') + ')\\b', 'g'), out = []; let last = 0, m;
+  while((m = re.exec(text))){ if(m.index > last) out.push({t:text.slice(last, m.index), ko:false}); out.push({t:KO_NAMES[m[1]], ko:true}); last = m.index + m[0].length; }
+  if(last < text.length) out.push({t:text.slice(last), ko:false});
+  return out.filter(p=>p.ko || /[A-Za-z0-9]/.test(p.t));   // 마침표만 남은 조각은 안 읽음
+}
 function say(text){
   LAST_SAY = text;   // [v2.5] 속도 바꿀 때 다시 읽으려고 기억
   try{
     if(!enVoice) pickVoice();
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-US'; u.rate = speechRate(); if(enVoice) u.voice = enVoice;
-    u.onerror = (e)=>dlog('tts-error', (e && e.error) || '?');
-    speechSynthesis.speak(u);
+    const kv = koVoice();
+    sayParts(String(text)).forEach(p=>{   // [v5.4] 조각마다 이어서 읽음
+      const u = new SpeechSynthesisUtterance(p.t);
+      if(p.ko){ u.lang = 'ko-KR'; u.rate = Math.min(1, speechRate()); if(kv) u.voice = kv; }
+      else { u.lang = 'en-US'; u.rate = speechRate(); if(enVoice) u.voice = enVoice; }
+      u.onerror = (e)=>dlog('tts-error', (e && e.error) || '?');
+      speechSynthesis.speak(u);
+    });
   }catch(e){ dlog('tts-error', e.message); }
 }
 
