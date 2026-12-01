@@ -468,6 +468,7 @@ textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfd8e3;border-ra
 <script>
 /***************************************************************
  * 영공도전_jw 앱 화면
+ * VERSION 5.7   [v5.7] 낱말 창: 한 번 찾은 뜻은 폰에 저장해서 껐다 켜도 바로 (서버 v4.6도 저장해 둬서 다른 폰도 빠름)
  * VERSION 5.6   [v5.6] 듣고 고르기 맞히면 영어 문장 보여 주고 3초 머묾(LISTEN_EXTRA_MS), 답한 뒤 엄지 자리 [다음 ▶] 고정 단추(버튼 모드·틀렸을 때) — 서버 v4.5와 짝
  * VERSION 5.5   [v5.5] 답 낸 뒤 단어·조각 누르면 소리 + 낱말 창(뜻·이럴 때 써요·예문·발음·파닉스·📌), 회화·문장은 다시 듣기 하나, 틀리면 정답 크게 초록(빠진 낱말 밑줄·틀린 조각 빨강),
  *                      말하기 채점 줄인 말 = 풀어 쓴 말(I'm = I am), 관리자창 사용자 드롭박스(가나다순·🧪 시험 맨 밑·공부 중 🟢) — 서버 v4.4와 짝
@@ -517,7 +518,7 @@ textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfd8e3;border-ra
  ***************************************************************/
 
 // ===================== 조절할 값 =====================
-const VERSION = '5.6';           // 앱 화면 버전 [v5.0]   // [v5.6]
+const VERSION = '5.7';           // 앱 화면 버전 [v5.0]   // [v5.7]
 const WV_SILENT_UA = /NAVER\(inapp/i;   // [v5.0] 소리가 안 나는 앱 안 창 알아보는 글자 (네이버 앱). 고래(Whale) 브라우저는 소리 잘 나서 안 넣음
 const DEFAULT_SERVER = 'https://script.google.com/macros/s/AKfycbyxg6fj8Jv96bb2H18uXwQ4v12fnr1goDyoLRfg_bB2gFw_qN2WpFXqlNapBOXzZVse3w/exec';   // [v4.8] 기본 서버 주소 (폰에 저장된 주소가 없으면 이걸 씀)
 const PCT_TOAST_MS = 1600;        // [v2.7] 답할 때 달성률 ▲▼ 보여 주는 시간(ms)
@@ -1500,7 +1501,9 @@ function ansBigHTML(q, given){
   return `<div class="ansBig">✅ ${tapWords(q.en)}${q.ko && q.ko !== q.en ? ` <span style="font-size:17px;font-weight:700">· ${esc(q.ko)}</span>` : ''}</div>`;
 }
 /* [v5.5] 낱말 창: 답을 낸 뒤 단어·조각을 누르면 소리 + 뜻·이럴 때 써요·예문·발음·파닉스 */
-const WINFO = {};
+const WINFO_KEY = 'yg_winfo', WINFO_MAX = 800;   // [v5.7] 찾은 낱말을 폰에 저장 (껐다 켜도 바로), 최대 개수
+const WINFO = (()=>{ try{ return JSON.parse(localStorage.getItem(WINFO_KEY) || '{}') || {}; }catch(e){ return {}; } })();
+function winfoSave(){ try{ const ks = Object.keys(WINFO); if(ks.length > WINFO_MAX) ks.slice(0, ks.length - WINFO_MAX).forEach(k=>delete WINFO[k]); localStorage.setItem(WINFO_KEY, JSON.stringify(WINFO)); }catch(e){} }
 function wordClean(t){ return String(t||'').replace(/[^A-Za-z'\-]/g,'').replace(/^['\-]+|['\-]+$/g,'').toLowerCase(); }
 function tapWords(s){ return String(s||'').split(/\s+/).filter(Boolean).map(t=>{ const c = wordClean(t); return c ? `<span class="wtap" onclick="wordTap('${jsq(c)}')">${esc(t)}</span>` : esc(t); }).join(' '); }
 function phMap(){ if(phMap.m) return phMap.m; const m = {}; PHONICS.forEach(r=>{ if(r.length < 2) return; r[0].split(' ').forEach(k=>{ m[k] = r[1].split(' / ')[0].replace(' (짧게)',''); }); });
@@ -1542,7 +1545,7 @@ async function wordTap(raw){
   try{
     const j = await api('myLookup', {en:w}, {quiet:true});
     x = Object.assign({}, base, { ko: base.ko || j.ko || '', ex: base.ex || j.ex || '', exKo: base.ex ? base.exKo : (j.exKo || ''), ipa: base.ipa || j.ipa || '', use: base.use || j.use || '' });
-    WINFO[w] = x;
+    if(x.ko){ WINFO[w] = x; winfoSave(); }   // [v5.7] 뜻을 찾았을 때만 저장
   }catch(e){ x = Object.assign({}, base, {err:'사전 연결이 안 돼요'}); }
   const box = document.getElementById('wInfo');
   if(box && box.dataset.w === w && document.getElementById('modal').classList.contains('on')) modal(wordBoxHTML(x, false));
