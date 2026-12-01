@@ -468,6 +468,7 @@ textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfd8e3;border-ra
 <script>
 /***************************************************************
  * 영공도전_jw 앱 화면
+ * VERSION 5.6   [v5.6] 듣고 고르기 맞히면 영어 문장 보여 주고 3초 머묾(LISTEN_EXTRA_MS), 답한 뒤 엄지 자리 [다음 ▶] 고정 단추(버튼 모드·틀렸을 때) — 서버 v4.5와 짝
  * VERSION 5.5   [v5.5] 답 낸 뒤 단어·조각 누르면 소리 + 낱말 창(뜻·이럴 때 써요·예문·발음·파닉스·📌), 회화·문장은 다시 듣기 하나, 틀리면 정답 크게 초록(빠진 낱말 밑줄·틀린 조각 빨강),
  *                      말하기 채점 줄인 말 = 풀어 쓴 말(I'm = I am), 관리자창 사용자 드롭박스(가나다순·🧪 시험 맨 밑·공부 중 🟢) — 서버 v4.4와 짝
  * VERSION 5.4   [v5.4] 읽어 주기: 문장 속 한국 이름(Seoyun·Mina)은 한국어 목소리로 '서윤·미나' (화면 글자는 그대로, 이름표 KO_NAMES)
@@ -516,7 +517,7 @@ textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfd8e3;border-ra
  ***************************************************************/
 
 // ===================== 조절할 값 =====================
-const VERSION = '5.5';           // 앱 화면 버전 [v5.0]   // [v5.5]
+const VERSION = '5.6';           // 앱 화면 버전 [v5.0]   // [v5.6]
 const WV_SILENT_UA = /NAVER\(inapp/i;   // [v5.0] 소리가 안 나는 앱 안 창 알아보는 글자 (네이버 앱). 고래(Whale) 브라우저는 소리 잘 나서 안 넣음
 const DEFAULT_SERVER = 'https://script.google.com/macros/s/AKfycbyxg6fj8Jv96bb2H18uXwQ4v12fnr1goDyoLRfg_bB2gFw_qN2WpFXqlNapBOXzZVse3w/exec';   // [v4.8] 기본 서버 주소 (폰에 저장된 주소가 없으면 이걸 씀)
 const PCT_TOAST_MS = 1600;        // [v2.7] 답할 때 달성률 ▲▼ 보여 주는 시간(ms)
@@ -536,7 +537,8 @@ const BEAT_SEC = 30;              // 서버에 "공부 중" 신호 보내는 간
 const ACTIVE_WINDOW_SEC = 45;     // 마지막으로 문제 푼 뒤 이 시간(초) 안이어야 공부 시간으로 인정
 const FLUSH_EVERY = 5;            // 공부 결과를 이 문제 수마다 서버에 저장
 const AUTO_NEXT_MS = 2000;        // [v3.6] 자동 모드: 답한 뒤 결과를 보여 주고 이만큼(2000 = 2초) 머문 뒤 다음 문제로 (문장 배열은 0.9초 더)
-const NAV_HIST_MAX = 30;          // [v3.6] ◀ 뒤로로 다시 볼 수 있는 지난 문제 수
+const LISTEN_EXTRA_MS = 1000;     // [v5.6] 듣고 고르기를 맞히면 영어 문장을 보여 주고 이만큼 더 머묾(2초 + 1초 = 3초)
+const NAV_HIST_MAX = 30;         // [v3.6] ◀ 뒤로로 다시 볼 수 있는 지난 문제 수
 const RIGHT_NEXT_MS = 900;        // ([v3.6]부터 안 씀 → AUTO_NEXT_MS) 맞혔을 때 다음 문제로 넘어가는 시간(1000 = 1초)
 const SPEAK_TRIES = 3;            // 말하기 문제: 이만큼 틀리면 "다음"으로 넘어갈 수 있게 함
 const GAME_ROUND = 15;            // 사과 게임 한 판에 떨어지는 사과 수
@@ -665,6 +667,7 @@ function sfx(kind){
 function go(id){
   document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on', s.id===id));
   document.getElementById('nav').classList.toggle('on', id==='main');
+  const nf = document.getElementById('qNextFloat'); if(nf) nf.style.display = 'none';   // [v5.6] 다른 화면에선 엄지 단추 숨김
   window.scrollTo(0,0);
 }
 function toast(msg, ms){
@@ -1473,14 +1476,16 @@ function feedback(q, ok, dunnoFlag){
   const wordTip = '<div class="muted" style="margin-top:6px;font-size:13px">👆 단어나 조각을 누르면 뜻·소리가 나와요</div>';   // [v5.5]
   const fb = document.getElementById('fbArea');
   if(ok){
-    fb.innerHTML = `<div class="fb good"><b style="color:var(--ok)">⭕ 정답!</b>${isG?extra:''}</div>`;
-    afterAns(isG ? 900 : 0);   // [v3.6]
+    const isL = Q.type === 'listen';   // [v5.6] 듣고 고르기는 맞혀도 들은 영어 문장을 보여 줘요
+    const lis = isL ? `<div class="qmid" style="font-size:22px;margin-top:6px">${tapWords(q.en)}</div><div class="replay"><button onclick="say('${jsq(q.en)}')">🔁 다시 듣기</button></div>` : '';
+    fb.innerHTML = `<div class="fb good"><b style="color:var(--ok)">⭕ 정답!</b>${isG?extra:lis}</div>${NEXT_MODE==='btn'?'<div style="height:90px"></div>':''}`;
+    afterAns(isG ? 900 : isL ? LISTEN_EXTRA_MS : 0);   // [v3.6] [v5.6] 듣고 고르기는 1초 더
   } else {
     const picked = !dunnoFlag && Q.picked ? pickedHTML(Q.picked) : '';   // [v4.1]
     Q.picked = null;
     const given = Q.givenWords; Q.givenWords = null;   // [v5.5] 정답을 크고 초록으로 (빠진 낱말은 밑줄)
-    fb.innerHTML = `<div class="fb bad"><b style="color:var(--bad)">${dunnoFlag?'🤷 괜찮아요, 이렇게 외워요':'❌ 아쉬워요'}</b> <span class="muted">오답노트에 넣었어요</span>${ansBigHTML(q, given)}<div style="margin-top:6px">${extra}</div>${useLine(q.en)}${picked}${wordTip}<button class="btn small" onclick="nextQ()">다음 ▶</button></div>`;
-    Q.answered = true; drawNav();   // [v3.6] 틀리면 자동으로 안 넘어가요
+    fb.innerHTML = `<div class="fb bad"><b style="color:var(--bad)">${dunnoFlag?'🤷 괜찮아요, 이렇게 외워요':'❌ 아쉬워요'}</b> <span class="muted">오답노트에 넣었어요</span>${ansBigHTML(q, given)}<div style="margin-top:6px">${extra}</div>${useLine(q.en)}${picked}${wordTip}</div><div style="height:90px"></div>`;   // [v5.6] 다음 ▶은 엄지 자리 고정 단추로
+    Q.answered = true; Q.wrongStay = true; drawNav();   // [v3.6] 틀리면 자동으로 안 넘어가요
   }
   fbToTop();   // [v3.0]
 }
@@ -2011,11 +2016,11 @@ function navSave(){
   if(!Q.hist) Q.hist = [];
   const qa = document.getElementById('qArea');
   if(Q.i >= 0 && Q.i < Q.qs.length && qa && qa.innerHTML){ Q.hist.push({n:Q.i+1, html:qa.innerHTML}); if(Q.hist.length > NAV_HIST_MAX) Q.hist.shift(); }
-  Q.view = null; Q.answered = false; Q.autoExtra = 0;
+  Q.view = null; Q.answered = false; Q.autoExtra = 0; Q.wrongStay = false;   // [v5.6]
   const qp = document.getElementById('qPast'); if(qp){ qp.style.display = 'none'; qp.innerHTML = ''; }
   if(qa) qa.style.display = '';
 }
-function navHide(){ const el = document.getElementById('qNav'); if(el) el.style.display = 'none'; const qp = document.getElementById('qPast'); if(qp){ qp.style.display = 'none'; qp.innerHTML = ''; } const qa = document.getElementById('qArea'); if(qa) qa.style.display = ''; }
+function navHide(){ const nf = document.getElementById('qNextFloat'); if(nf) nf.style.display = 'none'; const el = document.getElementById('qNav'); if(el) el.style.display = 'none'; const qp = document.getElementById('qPast'); if(qp){ qp.style.display = 'none'; qp.innerHTML = ''; } const qa = document.getElementById('qArea'); if(qa) qa.style.display = ''; }
 function drawNav(){
   const el = document.getElementById('qNav'); if(!el) return;
   if(!navOn()){ el.style.display = 'none'; return; }
@@ -2026,6 +2031,16 @@ function drawNav(){
   el.innerHTML = `<button ${canBack?'':'disabled'} onclick="qBack()">◀ 뒤로</button>`
     + `<button onclick="toggleNextMode()">${NEXT_MODE==='btn'?'👆 버튼 모드':'⏩ 자동 모드'}</button>`
     + `<button class="${canNext?'go':''}" ${canNext?'':'disabled'} onclick="qFwd()">${past?'앞으로 ▶':'다음 ▶'}</button>`;
+  nextFloat();   // [v5.6]
+}
+/* [v5.6] 엄지 자리 [다음 ▶]: 답한 뒤 버튼 모드이거나 틀려서 머무를 때 화면 맨 아래에 붙어 있어요 */
+function nextFloat(){
+  let b = document.getElementById('qNextFloat');
+  if(!b){ b = document.createElement('button'); b.id = 'qNextFloat'; b.textContent = '다음 ▶'; b.onclick = ()=>{ if(Q && Q.answered) nextQ(); };
+    b.style.cssText = 'position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:50;padding:18px;border-radius:18px;font-size:20px;font-weight:800;background:var(--bad,#b91c1c);color:#fff;border:0;box-shadow:0 6px 20px #0006;display:none';
+    document.body.appendChild(b); }
+  const onQuiz = Q && navOn() && document.getElementById('qArea') && document.getElementById('qArea').offsetParent !== null;
+  b.style.display = (onQuiz && Q.answered && Q.view == null && (NEXT_MODE === 'btn' || Q.wrongStay)) ? '' : 'none';
 }
 function toggleNextMode(){
   NEXT_MODE = NEXT_MODE === 'btn' ? 'auto' : 'btn';
