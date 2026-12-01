@@ -134,6 +134,16 @@ textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfd8e3;border-ra
 .tok{background:#fff;border:2px solid #d6deea;border-radius:12px;padding:9px 12px;font-size:18px;font-weight:600}
 .slot .tok{background:#eef4ff;border-color:#bcd3ff}
 .tok.used{visibility:hidden}
+/* [v5.5] 틀린 조각·정답 크게·누르는 단어·낱말 창 */
+.tok.wrongtok{border-color:#ef4444 !important;color:#ef4444 !important;background:#ef444422 !important}
+.ansBig{margin:8px 0 6px;padding:10px 12px;border-radius:12px;background:#22c55e1f;border:2px solid #22c55e;color:#16a34a;font-size:22px;font-weight:800;line-height:1.4}
+.ansBig .miss{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+.wtap{cursor:pointer;border-bottom:1px dotted currentColor}
+.wbox .wen{font-size:30px;font-weight:800}
+.wbox .wko{font-size:20px;font-weight:700;margin:6px 0}
+.wbox .wsec{margin-top:10px}
+.wbox .ph{display:inline-block;margin:3px 3px 0 0;padding:4px 8px;border-radius:10px;background:#3b82f622;font-weight:700}
+.wbox .ph small{display:block;font-weight:500;font-size:12px;opacity:.8}
 /* 말하기 */
 .micbig{width:120px;height:120px;border-radius:50%;background:var(--pri);color:#fff;font-size:46px;margin-top:6px;box-shadow:0 6px 16px #ff5a5f55}
 .micbig.listen{background:var(--warn);animation:pulse 1s infinite}
@@ -458,6 +468,8 @@ textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfd8e3;border-ra
 <script>
 /***************************************************************
  * 영공도전_jw 앱 화면
+ * VERSION 5.5   [v5.5] 답 낸 뒤 단어·조각 누르면 소리 + 낱말 창(뜻·이럴 때 써요·예문·발음·파닉스·📌), 회화·문장은 다시 듣기 하나, 틀리면 정답 크게 초록(빠진 낱말 밑줄·틀린 조각 빨강),
+ *                      말하기 채점 줄인 말 = 풀어 쓴 말(I'm = I am), 관리자창 사용자 드롭박스(가나다순·🧪 시험 맨 밑·공부 중 🟢) — 서버 v4.4와 짝
  * VERSION 5.4   [v5.4] 읽어 주기: 문장 속 한국 이름(Seoyun·Mina)은 한국어 목소리로 '서윤·미나' (화면 글자는 그대로, 이름표 KO_NAMES)
  * VERSION 5.3   [v5.3] 관리자창(#dad)은 늘 고정 서버(DEFAULT_SERVER)로 — 링크에 딸려 온 주소는 무시, /exec 아닌 주소는 저장 안 함 — 서버 v4.2와 짝
  * VERSION 5.2   [v5.2] 🧩 조각은 하루 2개까지: 다 열면 공부 버튼 → '오늘 카드는 다 열었어요' + 🔁 복습(맞혀도 안 오름·틀리면 내려감), 단계 시험 칸 '🌙 내일 열어요', 레벨 테스트는 그림판 다 열고 2일 뒤(○월 ○일부터) — 서버 v4.1과 짝
@@ -504,7 +516,7 @@ textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfd8e3;border-ra
  ***************************************************************/
 
 // ===================== 조절할 값 =====================
-const VERSION = '5.4';           // 앱 화면 버전 [v5.0]   // [v5.4]
+const VERSION = '5.5';           // 앱 화면 버전 [v5.0]   // [v5.5]
 const WV_SILENT_UA = /NAVER\(inapp/i;   // [v5.0] 소리가 안 나는 앱 안 창 알아보는 글자 (네이버 앱). 고래(Whale) 브라우저는 소리 잘 나서 안 넣음
 const DEFAULT_SERVER = 'https://script.google.com/macros/s/AKfycbyxg6fj8Jv96bb2H18uXwQ4v12fnr1goDyoLRfg_bB2gFw_qN2WpFXqlNapBOXzZVse3w/exec';   // [v4.8] 기본 서버 주소 (폰에 저장된 주소가 없으면 이걸 씀)
 const PCT_TOAST_MS = 1600;        // [v2.7] 답할 때 달성률 ▲▼ 보여 주는 시간(ms)
@@ -745,7 +757,17 @@ function say(text){
 const NUM = {'3':'three','5':'five','6':'six','10':'ten'};
 let REC = null, recOn = false;
 function recogOK(){ return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
-function norm(s){ return String(s).toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean).map(x=>NUM[x]||x); }
+/* [v5.5] 줄인 말 = 풀어 쓴 말 (I'm = I am, don't = do not …) — 정답과 들린 말 둘 다 풀어서 맞춰요 */
+const CONTR = { "can't":'can not', 'cannot':'can not', "won't":'will not', "shan't":'shall not', "let's":'let us', "ain't":'is not' };
+const CONTR_PRON = /\b(i|you|we|they|he|she|it|that|there|what|who|where|here)'(m|re|s|ll|ve|d)\b/g;
+const CONTR_END = { m:'am', re:'are', s:'is', ll:'will', ve:'have', d:'would' };
+function expandC(s){
+  return String(s).toLowerCase().replace(/[’‘`]/g,"'")
+    .replace(/\b(can't|cannot|won't|shan't|let's|ain't)\b/g, m=>CONTR[m])
+    .replace(/\b([a-z]+)n't\b/g, '$1 not')
+    .replace(CONTR_PRON, (m,p,e)=>p+' '+CONTR_END[e]);
+}
+function norm(s){ return expandC(s).replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean).map(x=>NUM[x]||x); }
 /* 한 글자 차이 (ant ↔ and) */
 function editDist(a, b){
   const d = Array.from({length:a.length+1}, (_,i)=>[i].concat(Array(b.length).fill(0)));
@@ -1444,9 +1466,11 @@ function feedback(q, ok, dunnoFlag){
   say(isG ? q.en : (['blank','sent_en','sent_ko'].includes(q.type) && q.ex ? q.ex : q.en));   // [v2.7]
   const sent = isG ? q.en : q.ex;   // [v2.6] 다시 들을 문장
   const pinBtn = (!isG && /^w/.test(q.id)) ? `<button onclick="togglePin('${jsq(q.id)}', this)">${isPinned(q.id)?'📌 내 단어장에서 빼기':'📌 내 단어장에 넣기'}</button>` : '';   // [v2.7]
-  const replay = `<div class="replay">${isG?'':`<button onclick="say('${jsq(q.en)}')">🔁 단어 다시 듣기</button>`}${sent?`<button onclick="say('${jsq(sent)}')">🔁 문장 다시 듣기</button>`:''}${pinBtn}</div>`;
-  const extra = isG ? `<div class="qmid" style="font-size:17px">${esc(q.en)}</div><div class="muted">${esc(q.note)}</div>${replay}`
-    : `<div>${q.emo?`<span style="font-size:26px">${q.emo}</span> `:''}<b style="font-size:18px">${esc(q.en)}</b> ${q.ipa?`<span class="ipa" style="display:inline">[${esc(q.ipa)}]</span>`:''} · ${esc(q.ko)}</div>${q.ex?`<div class="muted" style="margin-top:4px">${esc(q.ex)}<br>${esc(q.exKo)}</div>`:''}${addLine(q)}${replay}`;   // [v4.9]
+  const oneSent = isG || !sent || sent === q.en;   // [v5.5] 회화·문장 만들기는 '단어'가 곧 문장 → 다시 듣기 단추 하나
+  const replay = `<div class="replay">${oneSent ? `<button onclick="say('${jsq(sent||q.en)}')">🔁 다시 듣기</button>` : `<button onclick="say('${jsq(q.en)}')">🔁 단어 다시 듣기</button><button onclick="say('${jsq(sent)}')">🔁 문장 다시 듣기</button>`}${pinBtn}</div>`;
+  const extra = isG ? `<div class="qmid" style="font-size:17px">${tapWords(q.en)}</div><div class="muted">${esc(q.note)}</div>${replay}`
+    : `<div>${q.emo?`<span style="font-size:26px">${q.emo}</span> `:''}<b style="font-size:18px">${tapWords(q.en)}</b> ${q.ipa?`<span class="ipa" style="display:inline">[${esc(q.ipa)}]</span>`:''} · ${esc(q.ko)}</div>${q.ex && q.ex !== q.en?`<div class="muted" style="margin-top:4px">${tapWords(q.ex)}<br>${esc(q.exKo)}</div>`:''}${addLine(q)}${replay}`;   // [v4.9] [v5.5] 단어를 누르면 낱말 창
+  const wordTip = '<div class="muted" style="margin-top:6px;font-size:13px">👆 단어나 조각을 누르면 뜻·소리가 나와요</div>';   // [v5.5]
   const fb = document.getElementById('fbArea');
   if(ok){
     fb.innerHTML = `<div class="fb good"><b style="color:var(--ok)">⭕ 정답!</b>${isG?extra:''}</div>`;
@@ -1454,10 +1478,78 @@ function feedback(q, ok, dunnoFlag){
   } else {
     const picked = !dunnoFlag && Q.picked ? pickedHTML(Q.picked) : '';   // [v4.1]
     Q.picked = null;
-    fb.innerHTML = `<div class="fb bad"><b style="color:var(--bad)">${dunnoFlag?'🤷 괜찮아요, 이렇게 외워요':'❌ 아쉬워요'}</b> <span class="muted">오답노트에 넣었어요</span><div style="margin-top:6px">${extra}</div>${useLine(q.en)}${picked}<button class="btn small" onclick="nextQ()">다음 ▶</button></div>`;
+    const given = Q.givenWords; Q.givenWords = null;   // [v5.5] 정답을 크고 초록으로 (빠진 낱말은 밑줄)
+    fb.innerHTML = `<div class="fb bad"><b style="color:var(--bad)">${dunnoFlag?'🤷 괜찮아요, 이렇게 외워요':'❌ 아쉬워요'}</b> <span class="muted">오답노트에 넣었어요</span>${ansBigHTML(q, given)}<div style="margin-top:6px">${extra}</div>${useLine(q.en)}${picked}${wordTip}<button class="btn small" onclick="nextQ()">다음 ▶</button></div>`;
     Q.answered = true; drawNav();   // [v3.6] 틀리면 자동으로 안 넘어가요
   }
   fbToTop();   // [v3.0]
+}
+/* [v5.5] 틀렸을 때 정답을 크고 초록으로. 문장 만들기는 내 답에 없던 낱말에 밑줄 */
+function ansBigHTML(q, given){
+  if(q.type === 'sent_ko'){ const a = q.answer.split('|').map((w,p)=>w+josa(w, q.parts[p])).join(' '); return `<div class="ansBig">✅ ${esc(a)}</div>`; }
+  if(q.type === 'arrange' || q.type === 'sent_en'){
+    const left = (given||[]).slice();
+    const html = String(q.answer).split(' ').map(w=>{ const i = left.indexOf(w); if(i >= 0){ left.splice(i,1); return tapWords(w); } return `<span class="miss">${tapWords(w)}</span>`; }).join(' ');
+    return `<div class="ansBig">✅ ${html}</div>`;
+  }
+  return `<div class="ansBig">✅ ${tapWords(q.en)}${q.ko && q.ko !== q.en ? ` <span style="font-size:17px;font-weight:700">· ${esc(q.ko)}</span>` : ''}</div>`;
+}
+/* [v5.5] 낱말 창: 답을 낸 뒤 단어·조각을 누르면 소리 + 뜻·이럴 때 써요·예문·발음·파닉스 */
+const WINFO = {};
+function wordClean(t){ return String(t||'').replace(/[^A-Za-z'\-]/g,'').replace(/^['\-]+|['\-]+$/g,'').toLowerCase(); }
+function tapWords(s){ return String(s||'').split(/\s+/).filter(Boolean).map(t=>{ const c = wordClean(t); return c ? `<span class="wtap" onclick="wordTap('${jsq(c)}')">${esc(t)}</span>` : esc(t); }).join(' '); }
+function phMap(){ if(phMap.m) return phMap.m; const m = {}; PHONICS.forEach(r=>{ if(r.length < 2) return; r[0].split(' ').forEach(k=>{ m[k] = r[1].split(' / ')[0].replace(' (짧게)',''); }); });
+  Object.assign(m, { au:'오-', aw:'오-', ey:'에이', igh:'아이', tch:'취', kn:'은 (k는 소리 없음)', wr:'르 (w는 소리 없음)', gh:'프 또는 소리 없음', ew:'우-' });   // [v5.5] 부록 표에 없는 자주 나오는 짝
+  return (phMap.m = m); }
+function phonicsSplit(word){
+  const w = String(word).toLowerCase().replace(/[^a-z]/g,''), m = phMap(), out = [];
+  const magic = (w.length >= 3 && /[aeiou][^aeiouwxy]e$/.test(w) && !/[aeiou]{2}[^aeiou]e$/.test(w)) ? w.length - 3 : -1;   // 매직 e: 앞 모음은 이름 소리, 끝 e는 소리 없음
+  let i = 0;
+  while(i < w.length){
+    if(i === magic){ out.push({g:w[i], s:m[w[i]+'_e'] || m[w[i]] || w[i]}); i++; continue; }
+    if(magic >= 0 && i === w.length-1){ out.push({g:'e', s:'소리 없음'}); i++; continue; }
+    const k = [3,2].map(n=>w.substr(i,n)).find(c=>c.length > 1 && m[c]);
+    if(k){ out.push({g:k, s:m[k]}); i += k.length; continue; }
+    out.push({g:w[i], s:m[w[i]] || w[i]}); i++;
+  }
+  return out;
+}
+function wordBoxHTML(x, loading){
+  const ph = phonicsSplit(x.en).map(p=>`<span class="ph">${esc(p.g)}<small>${esc(p.s)}</small></span>`).join('');
+  return `<div class="wbox" id="wInfo" data-w="${esc(x.en)}">
+    <div class="wen">${esc(x.en)} <button class="chip" onclick="say('${jsq(x.en)}')">🔊</button></div>
+    ${x.ipa?`<div class="ipa" style="display:block">[${esc(x.ipa)}]</div>`:''}
+    <div class="wko">${esc(x.ko || (loading ? '뜻 찾는 중…' : '뜻을 못 찾았어요'))}</div>
+    ${x.use?`<div class="wsec">💡 이럴 때 써요: ${esc(x.use)}</div>`:''}
+    <div class="wsec">🔤 파닉스 (글자 소리)<br>${ph}</div>
+    ${x.ex?`<div class="wsec">📝 예문 <button class="chip" onclick="say('${jsq(x.ex)}')">🔊</button><br><b>${esc(x.ex)}</b>${x.exKo?`<br><span class="muted">${esc(x.exKo)}</span>`:''}</div>`:(loading?'<div class="wsec muted">예문 찾는 중…</div>':'')}
+    ${x.err?`<div class="wsec muted">(${esc(x.err)})</div>`:''}
+    <div class="row" style="margin-top:12px"><button class="btn gray" onclick="wordPin('${jsq(x.en)}')">📌 내 단어장에 넣기</button><button class="btn" onclick="closeModal()">닫기</button></div></div>`;
+}
+async function wordTap(raw){
+  const w = wordClean(raw); if(!w) return;
+  say(w);
+  const bank = Object.keys(WMAP).map(k=>WMAP[k]).find(x=>x.en && x.en.toLowerCase() === w && !x.phonics);
+  const base = WINFO[w] || { en:w, ko:bank?bank.ko:'', ex:bank?bank.ex:'', exKo:bank?bank.exKo:'', ipa:bank?bank.ipa:'', use:YG_USE[w]||'', bankId:bank?bank.id:'' };
+  modal(wordBoxHTML(base, !WINFO[w]));
+  if(WINFO[w]) return;
+  let x = base;
+  try{
+    const j = await api('myLookup', {en:w}, {quiet:true});
+    x = Object.assign({}, base, { ko: base.ko || j.ko || '', ex: base.ex || j.ex || '', exKo: base.ex ? base.exKo : (j.exKo || ''), ipa: base.ipa || j.ipa || '', use: base.use || j.use || '' });
+    WINFO[w] = x;
+  }catch(e){ x = Object.assign({}, base, {err:'사전 연결이 안 돼요'}); }
+  const box = document.getElementById('wInfo');
+  if(box && box.dataset.w === w && document.getElementById('modal').classList.contains('on')) modal(wordBoxHTML(x, false));
+}
+async function wordPin(w){
+  const x = WINFO[w] || {en:w};
+  try{
+    if(x.bankId){ if(!isPinned(x.bankId)){ const j = await api('myPin', {id:x.bankId, on:true}, {quiet:true}); setMy(j.my); } toast('📌 내 단어장에 넣었어요'); return; }
+    if(!x.ko){ toast('뜻을 찾은 뒤에 넣을 수 있어요'); return; }
+    const j = await api('myAdd', {items:[{en:x.en, ko:x.ko, ipa:x.ipa||'', ex:x.ex||'', exKo:x.exKo||''}]}, {quiet:true}); setMy(j.my);
+    toast(j.added ? '📌 내 단어장에 넣었어요' : '이미 내 단어장에 있어요');
+  }catch(e){ toast(e.message); }
 }
 /* [v4.1] 오답일 때 '내가 고른 보기'가 원래 무슨 말인지 + 이럴 때 써요 */
 function useLine(en){ const u = en && YG_USE[en]; return u ? `<div class="muted" style="margin-top:4px">💡 이럴 때 써요: ${esc(u)}</div>` : ''; }
@@ -1817,15 +1909,17 @@ function arrangeHTML(q, showAns){
     <div class="row"><button class="btn gray" onclick="clearTok()">다시</button><button class="btn" id="arrOk" onclick="checkArrange()" disabled>확인</button></div>
     <button class="dunno" onclick="dunno()">🤷 모르겠어요</button><div id="fbArea"></div>`;   // [v2.2]
 }
+/* [v5.5] 답을 낸 뒤(공부 모드)에는 조각을 누르면 소리 + 낱말 창 */
+function afterAnswerTap(){ return Q && Q.lock && !['test','stest','diag'].includes(Q.mode); }
 function placeTok(k){
-  if(Q.lock) return;
+  if(Q.lock){ if(afterAnswerTap()) wordTap(Q.qs[Q.i].tokens[k]); return; }
   const q = Q.qs[Q.i];
   Q.placed.push(k); sfx('tap');
   document.querySelector(`#pool .tok[data-k="${k}"]`).classList.add('used');
   drawSlot(q);
 }
 function unplace(pos){
-  if(Q.lock) return;
+  if(Q.lock){ if(afterAnswerTap()) wordTap(Q.qs[Q.i].tokens[Q.placed[pos]]); return; }   // [v5.5]
   const k = Q.placed.splice(pos,1)[0];
   document.querySelector(`#pool .tok[data-k="${k}"]`).classList.remove('used');
   drawSlot(Q.qs[Q.i]);
@@ -1858,6 +1952,11 @@ function checkArrange(){
   const ok = given === q.answer;
   if(Q.mode === 'stest'){ Q.answers.push(given); showArrAnswer(q, ok); testCount(ok); afterAns(900); return; }
   sfx(ok ? 'ok' : 'bad');   // [v2.2]
+  if(!ok){   // [v5.5] 틀린 자리 조각은 빨갛게
+    const ans = q.answer.split(q.type === 'sent_ko' ? '|' : ' ');
+    document.querySelectorAll('#slot .tok').forEach((b,p)=>{ if(q.tokens[Q.placed[p]] !== ans[p]) b.classList.add('wrongtok'); });
+    Q.givenWords = Q.placed.map(k=>q.tokens[k]);
+  }
   record(q, ok); feedback(q, ok);
 }
 
@@ -2555,6 +2654,7 @@ async function dadCall(action, data){
   catch(e){ toast(e.message); }
 }
 async function dadRefresh(){ if(document.hidden || modalOpen()) return; try{ const j = await api('dad', {pin:DAD_PIN, uid:DAD_UID}, {quiet:true}); if(j.user && j.user.hist) delete DAD_DD[j.user.hist.today]; renderDad(j); }catch(e){} }   // [v3.4] 오늘 알림·진도도 다시
+function dadSorted(us){ const t = u => u.uid === TEST_UID || /🧪/.test(u.name) ? 1 : 0; return us.slice().sort((a,b)=>t(a)-t(b) || String(a.name).localeCompare(String(b.name), 'ko')); }   // [v5.5]
 function dadPick(uid){ DAD_UID = uid; sset('yg_dad_uid', uid); DAD_DAY = null; DAD_DD = {}; DAD_WOPEN = false; dadCall('dad'); }
 /* [v3.3] 사용자 순서 바꾸기 · 새 사람 등록 */
 let DAD_ORDER = null;
@@ -2587,9 +2687,9 @@ function renderDad(j){
   const ord = DAD_ORDER ? DAD_ORDER.map(id=>j.users.find(u=>u.uid===id)).filter(Boolean) : j.users;
   document.getElementById('dadUsers').innerHTML = DAD_ORDER
     ? ord.map((u,i)=>`<button class="on" style="gap:4px"><span onclick="dadMove(${i},-1)" style="padding:0 6px">◀</span>${esc(u.name)}<span onclick="dadMove(${i},1)" style="padding:0 6px">▶</span></button>`).join('') + `<button onclick="dadOrderDone()">✅ 완료</button><button onclick="DAD_ORDER=null;renderDad(DAD)">취소</button>`
-    : j.users.map(u=>
-    `<button class="${j.user && j.user.uid===u.uid?'on':''}" onclick="dadPick('${jsq(u.uid)}')"><span class="dot ${u.studying?'live':''}"></span>${esc(u.name)} · ${esc(u.levelName||'Lv'+u.level)}</button>`).join('')
-      + `<button onclick="DAD_ORDER=DAD.users.map(u=>u.uid);renderDad(DAD)">↕ 순서</button><button onclick="dadAddUser()">➕ 새 사람</button>`;
+    : `<select id="dadSel" onchange="dadPick(this.value)" style="flex:1 1 100%;width:100%;padding:12px;border-radius:12px;font-size:17px;font-weight:700;background:var(--card,#1f2430);color:inherit;border:2px solid #3b4a66">${
+        dadSorted(j.users).map(u=>`<option value="${esc(u.uid)}" ${j.user && j.user.uid===u.uid?'selected':''}>${u.studying?'🟢 ':''}${esc(u.name)} · ${esc(u.levelName||'Lv'+u.level)}</option>`).join('')}</select>`
+      + `<button onclick="dadAddUser()">➕ 새 사람</button>`;   // [v5.5] 드롭박스 · 가나다순 · 🧪 시험은 맨 밑 · 공부 중 🟢
   document.getElementById('dadNoUser').textContent = j.users.length ? '' : '아직 등록한 사람이 없어요. ➕ 새 사람으로 이름을 등록하고 앱 링크를 보내 주세요.';
   document.getElementById('dadUserBody').style.display = j.user ? '' : 'none';
   document.getElementById('phoneWho').innerHTML = phoneWhoText();   // [v4.6]
