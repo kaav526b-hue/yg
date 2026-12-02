@@ -468,6 +468,7 @@ textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfd8e3;border-ra
 <script>
 /***************************************************************
  * 영공도전_jw 앱 화면
+ * VERSION 5.8   [v5.8] 관리자창 그림판: 테스트 전엔 '📝 레벨 테스트 통과하면 줘요 (○월 ○일부터)·아직 주지 마세요', 통과·줄 차례 / 지급 완료 / 미리 줌 나눠 보여 줌, [✅ 이미 줬어요] 단추 — 서버 v4.7과 짝
  * VERSION 5.7   [v5.7] 낱말 창: 한 번 찾은 뜻은 폰에 저장해서 껐다 켜도 바로 (서버 v4.6도 저장해 둬서 다른 폰도 빠름)
  * VERSION 5.6   [v5.6] 듣고 고르기 맞히면 영어 문장 보여 주고 3초 머묾(LISTEN_EXTRA_MS), 답한 뒤 엄지 자리 [다음 ▶] 고정 단추(버튼 모드·틀렸을 때) — 서버 v4.5와 짝
  * VERSION 5.5   [v5.5] 답 낸 뒤 단어·조각 누르면 소리 + 낱말 창(뜻·이럴 때 써요·예문·발음·파닉스·📌), 회화·문장은 다시 듣기 하나, 틀리면 정답 크게 초록(빠진 낱말 밑줄·틀린 조각 빨강),
@@ -518,7 +519,7 @@ textarea{font:inherit;width:100%;padding:10px;border:1px solid #cfd8e3;border-ra
  ***************************************************************/
 
 // ===================== 조절할 값 =====================
-const VERSION = '5.7';           // 앱 화면 버전 [v5.0]   // [v5.7]
+const VERSION = '5.8';           // 앱 화면 버전 [v5.0]   // [v5.8]
 const WV_SILENT_UA = /NAVER\(inapp/i;   // [v5.0] 소리가 안 나는 앱 안 창 알아보는 글자 (네이버 앱). 고래(Whale) 브라우저는 소리 잘 나서 안 넣음
 const DEFAULT_SERVER = 'https://script.google.com/macros/s/AKfycbyxg6fj8Jv96bb2H18uXwQ4v12fnr1goDyoLRfg_bB2gFw_qN2WpFXqlNapBOXzZVse3w/exec';   // [v4.8] 기본 서버 주소 (폰에 저장된 주소가 없으면 이걸 씀)
 const PCT_TOAST_MS = 1600;        // [v2.7] 답할 때 달성률 ▲▼ 보여 주는 시간(ms)
@@ -605,7 +606,7 @@ function boardHTML(b, hide, needTest){   // [v4.5] needTest = 레벨 테스트 �
   const showPrize = b.done && b.prize && !hide.length;
   return `<div class="board">${sceneSVG(b.theme)}
     <div class="tiles" style="grid-template-columns:repeat(${cols},1fr)">${tiles}</div>
-    ${b.done && b.prize ? `<div class="prizeTag ${showPrize?'on':''}"${needTest?' style="white-space:normal;text-align:center;line-height:1.25"':''}>🎁 ${esc(b.prize)}${needTest?'<div style="font-size:13px;font-weight:700">📝 레벨 테스트 통과하면 받아요</div>':''}</div>` : ''}
+    ${b.done && b.prize ? `<div class="prizeTag ${showPrize?'on':''}"${needTest?' style="white-space:normal;text-align:center;line-height:1.25"':''}>🎁 ${esc(b.prize)}${needTest?`<div style="font-size:13px;font-weight:700">${typeof needTest === 'string' ? esc(needTest) : '📝 레벨 테스트 통과하면 받아요'}</div>`:''}</div>` : ''}
     ${b.done && b.waiting && !hide.length ? `<div class="waitTag">${WAIT_PRIZE_MSG}</div>` : ''}
   </div>`;
 }
@@ -1108,7 +1109,23 @@ function dadBoard(u){
   const l = (u.levels || []).find(x=>x.lv===u.level);
   if(!l || !l.board) return '';
   const b = l.board;
-  return `<div style="margin:10px 0 4px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>🧩 ${esc(LV(l.lv, u.levels))} 그림판</b><span style="font-weight:700">조각 ${b.opened.length} / ${b.pieces}${b.done?' 🎉':''}</span></div>${boardHTML(b)}</div>`;
+  return `<div style="margin:10px 0 4px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>🧩 ${esc(LV(l.lv, u.levels))} 그림판</b><span style="font-weight:700">조각 ${b.opened.length} / ${b.pieces}${b.done?' 🎉':''}</span></div>${boardHTML(b, null, dadTestNote(l))}<div class="muted" style="margin-top:4px">${dadBoardState(l, u)}</div>${dadPrePaidBtn(l)}</div>`;   // [v5.8]
+}
+/* [v5.8] 관리자창 그림판 상태: 테스트 전 / 통과·줄 차례 / 지급 완료 / 미리 줌 */
+function dadTestNote(l){ const b = l.board; return (b.done && !l.passed && !b.prePaid) ? '📝 레벨 테스트 통과하면 줘요' + (l.testOpenDate ? ' (' + l.testOpenDate + '부터)' : '') : false; }
+function dadBoardState(l, u){
+  const b = l.board;
+  if(!b.done) return l.open ? '진행 중' : '🔒 잠김';
+  if(b.prePaid) return '✅ 미리 줌 (테스트 전에 줌)' + (l.passed ? ' · 🏆 테스트 통과' : ' · 테스트는 그대로 봐요');
+  if(!l.passed) return '🧩 다 열림 · 레벨 테스트 기다리는 중' + (l.testOpenDate && l.testWait ? ' (' + l.testOpenDate + '부터)' : '') + ' · 아직 주지 마세요';
+  if(!b.paidOut) return '🏆 테스트 통과 · 상품을 정해 주세요';
+  const wait = (DAD && DAD.waiting || []).some(p=>p.name === (u && u.name) && String(p.kind).indexOf(LV(l.lv, u && u.levels)) === 0);
+  return wait ? '🎁 테스트 통과 · 줄 차례 (위 줄 차례인 보상)' : '✅ 지급 완료';
+}
+function dadPrePaidBtn(l){ const b = l.board; return (b.done && !b.paidOut && b.prize) ? `<button class="btn small gray" style="margin-top:6px" onclick="dadPrePaidAsk(${l.lv})">✅ 이미 줬어요 (테스트 전에 미리 줌)</button>` : ''; }
+function dadPrePaidAsk(lv){
+  const l = (DAD && DAD.user && DAD.user.levels || []).find(x=>x.lv===lv); if(!l) return;
+  modal(`<h2>✅ 이미 줬어요?</h2><p>${esc(DAD.user.name)} · ${esc(LV(lv, DAD.user.levels))} 선물 <b>${esc(l.board.prize)}</b>을 테스트 전에 미리 준 걸로 남겨요.</p><p class="muted">보상함에 '지급 완료'로 들어가고, 나중에 테스트를 통과해도 다시 줄 차례로 안 떠요. 아이 화면은 그대로 '통과하면 받아요'예요.</p><div class="row"><button class="btn gray" onclick="closeModal()">취소</button><button class="btn" onclick="closeModal();dadCall('dadPrePaid',{level:${lv}})">네, 줬어요</button></div>`);
 }
 function dadProgress(u){
   const ls = myLevels(u.levels || [], u.courses);
@@ -2725,9 +2742,9 @@ function renderDad(j){
   const act = document.activeElement;
   if(!(act && act.closest && act.closest('#dadBoards'))){
     document.getElementById('dadBoards').innerHTML = myLevels(u.levels, u.courses).map(l=>{   // [v2.4] 지금 모드의 코스만
-      const b = l.board, st = b.done ? (b.paidOut ? '✅ 완성·보상함 넣음' : '🧩 다 열림 · 상품 기다리는 중') : (l.open ? '진행 중' : '🔒 잠김');
+      const b = l.board, st = dadBoardState(l, u);   // [v5.8] 테스트 전 / 줄 차례 / 지급 완료 / 미리 줌
       return `<div class="lvrow"><div class="top"><b>${LV(l.lv, u.levels)} · ${esc(l.name)}</b><span class="muted">조각 ${b.opened.length}/${b.pieces}</span></div>
-        <div style="max-width:${DAD_BOARD_SMALL_PX}px;margin:6px 0">${boardHTML(b)}</div>
+        <div style="max-width:${DAD_BOARD_SMALL_PX}px;margin:6px 0">${boardHTML(b, null, dadTestNote(l))}</div>${dadPrePaidBtn(l)}
         <div class="muted">${st} · 외움 ${l.learned}/${l.total}${l.passed?' · 🏆 테스트 통과':''}${l.waitMin?` · 테스트 ${fmtWait(l.waitMin)} 대기 <button class="chip" onclick="dadCall('dadClearCooldown',{level:${l.lv}})">지금 다시 보게</button>`:''}</div>
         <div class="row" style="margin-top:4px"><select id="bt_${l.lv}" style="flex:0 0 38%">${j.themes.map(t=>`<option value="${t}" ${t===b.theme?'selected':''}>${THEME_NAME[t]}</option>`).join('')}</select>
         <input id="bp_${l.lv}" maxlength="30" placeholder="상품 (예: 치킨 1개)" value="${esc(b.prize)}" ${b.paidOut?'disabled':''}></div>
