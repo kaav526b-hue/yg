@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#12a150">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>로라</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--g:#12a150;--g2:#0b7d3c;--gl:#e7f6ed;--bg:#f2f4f3;--card:#fff;--ink:#121a15;--sub:#6a746f;--line:#e2e7e4;--warn:#e8590c;--wl:#fff1e7;--blue:#2563eb}
+html,body{height:100%;background:#d9e0dc}
+body{font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.screen{position:fixed;inset:0;max-width:480px;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 40px rgba(0,0,0,.08)}
+.hide{display:none!important}
+
+/* 로그인 */
+#login{background:linear-gradient(170deg,#16b35b 0%,#0e8a45 55%,#0a6f37 100%);color:#fff;justify-content:center;padding:32px 28px calc(28px + env(safe-area-inset-bottom))}
+.lg-logo{width:92px;height:92px;border-radius:28px;background:#fff;display:grid;place-items:center;margin:0 auto 18px;box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.lg-logo svg{width:58px;height:58px}
+#login h1{text-align:center;font-size:34px;letter-spacing:-1px}
+#login .tag{text-align:center;opacity:.9;margin:4px 0 34px;font-size:15px}
+.lg-box{background:#fff;color:var(--ink);border-radius:22px;padding:22px 20px;box-shadow:0 18px 40px rgba(0,0,0,.18)}
+.lg-box label{display:block;font-size:13px;color:var(--sub);margin:0 0 6px 2px}
+.lg-box input{width:100%;height:50px;border:1.5px solid var(--line);border-radius:13px;padding:0 14px;font-size:16px;margin-bottom:14px;outline:none;background:#fafbfa}
+.lg-box input:focus{border-color:var(--g);background:#fff}
+.btn-big{width:100%;height:54px;border-radius:14px;background:var(--g);color:#fff;font-size:17px;font-weight:700}
+.btn-big:active{background:var(--g2)}
+.lg-err{color:#d62828;font-size:13px;min-height:18px;margin:-6px 0 8px 2px}
+.lg-help{display:block;margin:14px auto 0;font-size:13px;color:var(--sub);text-decoration:underline}
+#installBtn{margin-top:18px;width:100%;height:50px;border-radius:14px;background:rgba(255,255,255,.16);color:#fff;font-weight:700;border:1.5px solid rgba(255,255,255,.5)}
+.lg-foot{text-align:center;font-size:12px;opacity:.75;margin-top:22px}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+
+/* 상단 */
+header{background:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:11px;border-bottom:1px solid var(--line);flex:none}
+.av{width:38px;height:38px;border-radius:50%;background:linear-gradient(140deg,#1fc26a,#0c8a43);display:grid;place-items:center;flex:none}
+.av svg{width:24px;height:24px}
+.hd-t{font-weight:800;font-size:17px;letter-spacing:-.3px}
+.hd-s{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:5px}
+.dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px #dcfce7}
+.hd-r{margin-left:auto;display:flex;gap:4px}
+.ibtn{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#46504b}
+.ibtn:active{background:var(--bg)}
+.ibtn svg{width:22px;height:22px}
+
+/* 본문 */
+main{flex:1;overflow:hidden;position:relative}
+.view{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#v-chat{display:flex;flex-direction:column;overflow:hidden}
+#msgs{flex:1;overflow-y:auto;padding:16px 12px 8px;scroll-behavior:smooth}
+.daychip{text-align:center;margin:0 0 14px}
+.daychip span{font-size:12px;color:var(--sub);background:#e6eae8;padding:4px 11px;border-radius:20px}
+.row{display:flex;gap:8px;margin-bottom:10px;align-items:flex-start;animation:pop .25s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.row .av{width:32px;height:32px}
+.row .av svg{width:20px;height:20px}
+.row .av.sp{visibility:hidden}
+.row.me{justify-content:flex-end}
+.bub{max-width:80%;padding:10px 13px;border-radius:4px 18px 18px 18px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.05);word-break:keep-all;overflow-wrap:anywhere}
+.me .bub{background:var(--g);color:#fff;border-radius:18px 4px 18px 18px}
+.dots{display:inline-flex;gap:4px;padding:4px 2px}
+.dots i{width:7px;height:7px;border-radius:50%;background:#a6b0ab;animation:bl 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes bl{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+
+/* 카드 */
+.card{flex:1;max-width:calc(100% - 40px);background:#fff;border-radius:18px;box-shadow:0 1px 3px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.04);overflow:hidden}
+.ch{padding:13px 15px 11px;font-weight:700;display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--line)}
+.ch .tag{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--g2);background:var(--gl);padding:3px 8px;border-radius:20px;white-space:nowrap}
+.cb{padding:12px 15px}
+.btns{display:flex;gap:8px;padding:4px 15px 14px;flex-wrap:wrap}
+.btns button{flex:1;min-width:90px;height:46px;border-radius:12px;background:#eef1ef;font-weight:700;font-size:15px}
+.btns button.pri{background:var(--g);color:#fff;flex:2}
+.btns button:active{filter:brightness(.93)}
+.btns button:disabled{opacity:.45}
+.demo{font-size:11.5px;color:#8a938e;padding:9px 15px;background:#f7f8f7;border-top:1px dashed var(--line)}
+.done-pill{margin:4px 15px 14px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;background:var(--gl);color:var(--g2)}
+.done-pill.no{background:#f1f2f2;color:#7a837f}
+
+/* 진행 단계 */
+.steps{padding:12px 15px}
+.steps-h{font-size:12px;color:var(--sub);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.st{display:flex;align-items:center;gap:9px;padding:5px 0;font-size:14px;color:#3a4540}
+.st .ic{width:18px;height:18px;border-radius:50%;flex:none;position:relative}
+.st.run .ic{border:2.5px solid #cfe9da;border-top-color:var(--g);animation:spin .7s linear infinite}
+.st.ok .ic{background:var(--g)}
+.st.ok .ic::after{content:"";position:absolute;left:6px;top:3px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.st.run{color:var(--ink);font-weight:600}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* 주문 */
+.ord{display:flex;gap:11px;padding:11px 15px;border-bottom:1px solid #f0f2f1;align-items:flex-start}
+.ord input{width:22px;height:22px;accent-color:var(--g);margin-top:2px;flex:none}
+.ord .t{font-weight:600}
+.s{font-size:12.5px;color:var(--sub)}
+.chn{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;margin-right:4px;vertical-align:1px}
+.chn.n{background:#e5f7ec;color:#0b8a3e}.chn.c{background:#fdeaea;color:#d0312d}
+.inv{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f2f1;font-size:14px}
+.inv:last-child{border:0}
+.inv b{font-variant-numeric:tabular-nums}
+
+/* 최저가 */
+.off{display:flex;gap:11px;padding:12px 15px;border-bottom:1px solid #f0f2f1;align-items:center;position:relative}
+.off input{width:21px;height:21px;accent-color:var(--g);flex:none}
+.off .p{margin-left:auto;text-align:right;font-weight:800;font-size:16px;white-space:nowrap}
+.off .p small{display:block;font-weight:500;font-size:11.5px;color:var(--sub)}
+.badge{display:inline-block;font-size:10.5px;font-weight:800;color:#fff;background:var(--warn);padding:1px 6px;border-radius:5px;margin-left:5px;vertical-align:1px}
+.badge.g{background:var(--g)}
+.lock{display:flex;gap:12px;align-items:flex-start;padding:14px 15px;background:var(--wl);font-size:14px}
+.lock .li{font-size:22px}
+
+/* 리뷰 */
+.sel{display:flex;gap:8px;flex-wrap:wrap;padding:12px 15px 4px}
+.selb{padding:9px 13px;border-radius:12px;border:1.5px solid var(--line);font-size:14px;text-align:left;background:#fff}
+.selb.on{border-color:var(--g);background:var(--gl);color:var(--g2);font-weight:700}
+.lab{font-size:12.5px;color:var(--sub);font-weight:600;padding:12px 15px 2px}
+.stars{display:flex;gap:4px;padding:6px 15px}
+.stars button{font-size:34px;line-height:1;color:#d6dbd8;padding:0 2px}
+.stars button.on{color:#ffb400}
+.lines{display:flex;flex-direction:column;gap:7px;padding:6px 15px}
+.lines .selb{width:100%}
+.line-in{margin:6px 15px 0;width:calc(100% - 30px);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;resize:none;min-height:64px;outline:none}
+.line-in:focus{border-color:var(--g)}
+.photos{display:flex;gap:8px;padding:8px 15px 12px;flex-wrap:wrap}
+.ph-add{width:72px;height:72px;border-radius:12px;border:1.5px dashed #b8c2bd;display:grid;place-items:center;color:var(--sub);font-size:12px;text-align:center;line-height:1.25;cursor:pointer}
+.ph-add input{display:none}
+.ph{width:72px;height:72px;border-radius:12px;object-fit:cover;background:#eee}
+
+/* 견적 */
+.qr{padding:11px 15px;border-bottom:1px solid #f0f2f1}
+.qr .t{font-weight:600;font-size:14px}
+.qr .r2{display:flex;align-items:center;gap:8px;margin-top:6px}
+.stp{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:11px;overflow:hidden}
+.stp button{width:36px;height:34px;font-size:19px;font-weight:700;color:var(--g2)}
+.stp button:active{background:var(--gl)}
+.stp span{min-width:40px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.qr .amt{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+.tot{padding:11px 15px;background:#fafbfa}
+.tot div{display:flex;justify-content:space-between;font-size:14px;padding:2px 0;color:#46504b}
+.tot .big{font-size:17px;font-weight:800;color:var(--ink);padding-top:7px;margin-top:5px;border-top:1px solid var(--line)}
+.tot .big b{color:var(--g2)}
+
+/* 메일·브리핑 */
+.ml{display:flex;gap:10px;padding:10px 15px;border-bottom:1px solid #f0f2f1;font-size:14px;align-items:flex-start}
+.ml .mi{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;font-size:15px;background:#eef1ef}
+.ml.imp .mi{background:#fff1e7}
+.grp{font-size:12px;font-weight:700;color:var(--sub);padding:10px 15px 2px}
+.draft{margin:10px 15px;padding:12px;border-radius:12px;background:#f6f8f7;font-size:14px;white-space:pre-wrap;border:1.5px solid transparent;outline:none}
+.draft[contenteditable=true]{background:#fff;border-color:var(--g)}
+.bf{display:flex;gap:11px;padding:10px 15px;align-items:center;border-bottom:1px solid #f0f2f1}
+.bf .bi{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:18px;flex:none;background:#eef1ef}
+.bf .bv{margin-left:auto;font-weight:800;white-space:nowrap}
+.bf.w .bi{background:var(--wl)}.bf.w .bv{color:var(--warn)}
+
+/* 빠른 버튼·입력 */
+.chips{display:flex;gap:7px;overflow-x:auto;padding:8px 12px 6px;scrollbar-width:none;flex:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 13px;border-radius:20px;background:#fff;border:1px solid var(--line);font-size:13.5px;font-weight:600;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.chip:active{background:var(--gl)}
+.inline-chips{display:flex;gap:7px;flex-wrap:wrap;margin:-2px 0 12px 40px}
+.inbar{display:flex;gap:8px;align-items:flex-end;padding:6px 10px 10px;background:var(--bg);flex:none}
+.inwrap{flex:1;display:flex;align-items:center;background:#fff;border-radius:24px;border:1.5px solid var(--line);padding:0 6px 0 16px;min-height:48px}
+.inwrap:focus-within{border-color:var(--g)}
+#inp{flex:1;border:0;outline:none;font-size:16px;background:none;height:44px;min-width:0}
+#mic{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#56605b}
+#mic svg{width:22px;height:22px}
+#mic.on{background:#fde2e2;color:#d62828;animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(214,40,40,.35)}100%{box-shadow:0 0 0 12px rgba(214,40,40,0)}}
+#sendBtn{width:48px;height:48px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;flex:none}
+#sendBtn svg{width:22px;height:22px}
+#sendBtn:disabled{background:#b7c9bf}
+
+/* 하단 탭 */
+nav{display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);flex:none}
+nav button{flex:1;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;color:#9aa39f;position:relative}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--g)}
+nav .nb{position:absolute;top:7px;left:calc(50% + 6px);background:#ef4444;color:#fff;font-size:10px;font-weight:800;min-width:16px;height:16px;border-radius:8px;padding:0 4px;display:grid;place-items:center}
+
+/* 기록·연결·설정 */
+.pg{padding:18px 16px 30px}
+.pg h2{font-size:22px;letter-spacing:-.5px;margin-bottom:4px}
+.pg .lead{color:var(--sub);font-size:13.5px;margin-bottom:16px}
+.box{background:#fff;border-radius:18px;overflow:hidden;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.box-h{font-size:12.5px;font-weight:700;color:var(--sub);padding:14px 16px 4px}
+.it{display:flex;gap:12px;padding:13px 16px;align-items:center;border-bottom:1px solid #f0f2f1}
+.it:last-child{border:0}
+.it .ii{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:19px;flex:none;background:#eef1ef}
+.it .tx{flex:1;min-width:0}
+.it .tt{font-weight:700;font-size:15px}
+.pill{font-size:12px;font-weight:700;padding:4px 9px;border-radius:20px;white-space:nowrap}
+.pill.ok{background:var(--gl);color:var(--g2)}
+.pill.no{background:#f1f2f2;color:#7a837f}
+.pill.wt{background:var(--wl);color:var(--warn)}
+.conn-btn{height:36px;padding:0 14px;border-radius:10px;background:var(--g);color:#fff;font-weight:700;font-size:13.5px;white-space:nowrap}
+.empty{text-align:center;padding:60px 20px;color:var(--sub)}
+.empty .e{font-size:44px;margin-bottom:10px}
+.note{background:var(--gl);border-radius:16px;padding:14px 16px;font-size:13.5px;color:#245a3b;margin-bottom:14px}
+.note b{color:var(--g2)}
+.brain{display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid #f0f2f1;align-items:flex-start;cursor:pointer}
+.brain:last-child{border:0}
+.brain input{width:21px;height:21px;accent-color:var(--g);margin-top:2px;flex:none}
+.gauge{height:7px;background:#edf0ee;border-radius:5px;margin-top:8px;overflow:hidden}
+.gauge i{display:block;height:100%;background:var(--g);border-radius:5px}
+.gauge i.w{background:var(--warn)}
+.tg{position:relative;width:50px;height:30px;flex:none}
+.tg input{opacity:0;width:0;height:0}
+.tg span{position:absolute;inset:0;background:#cfd6d2;border-radius:30px;transition:.2s}
+.tg span::before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.tg input:checked+span{background:var(--g)}
+.tg input:checked+span::before{transform:translateX(20px)}
+.lnk{width:100%;text-align:left;padding:15px 16px;font-weight:600;border-bottom:1px solid #f0f2f1}
+.lnk:last-child{border:0}
+.lnk.red{color:#d62828}
+.ver{text-align:center;font-size:12px;color:#9aa39f;margin-top:10px}
+
+/* 알림·시트·토스트 */
+#noti{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translate(-50%,-140%);width:calc(100% - 20px);max-width:460px;background:rgba(255,255,255,.97);backdrop-filter:blur(12px);border-radius:20px;padding:12px 14px;display:flex;gap:11px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.18);z-index:50;transition:transform .45s cubic-bezier(.2,.9,.3,1.2);cursor:pointer}
+#noti.show{transform:translate(-50%,0)}
+#noti .av{width:40px;height:40px;border-radius:11px}
+#noti .nt{font-size:12px;color:var(--sub)}
+#noti .nh{font-weight:700;font-size:14.5px}
+#noti .nm{font-size:13.5px;color:#3a4540}
+#sheetBg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:60;opacity:0;pointer-events:none;transition:.25s}
+#sheetBg.show{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);width:100%;max-width:480px;max-height:88vh;overflow-y:auto;background:#fff;border-radius:24px 24px 0 0;z-index:61;transition:transform .3s cubic-bezier(.2,.8,.3,1);padding:10px 0 calc(16px + env(safe-area-inset-bottom))}
+#sheet.show{transform:translate(-50%,0)}
+.grab{width:40px;height:5px;border-radius:3px;background:#d6dbd8;margin:0 auto 10px}
+.sh-pad{padding:6px 20px 6px}
+.sh-pad h3{font-size:19px;margin-bottom:6px}
+.sh-pad p{color:#46504b;font-size:14.5px;margin-bottom:10px}
+.sh-steps{counter-reset:s;margin:12px 0}
+.sh-steps li{list-style:none;counter-increment:s;display:flex;gap:10px;margin-bottom:9px;font-size:14px}
+.sh-steps li::before{content:counter(s);width:22px;height:22px;border-radius:50%;background:var(--gl);color:var(--g2);font-weight:800;font-size:12px;display:grid;place-items:center;flex:none}
+#toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:rgba(20,28,24,.92);color:#fff;padding:11px 16px;border-radius:14px;font-size:14px;z-index:80;opacity:0;pointer-events:none;transition:.25s;max-width:86%;text-align:center}
+#toast.show{opacity:1}
+
+/* 견적서 미리보기 */
+.doc{margin:0 16px;border:1px solid #cfd6d2;border-radius:6px;padding:20px 16px;font-size:12.5px;background:#fff}
+.doc h4{text-align:center;font-size:22px;letter-spacing:10px;margin-bottom:14px}
+.doc .two{display:flex;justify-content:space-between;gap:10px;margin-bottom:12px}
+.doc table{width:100%;border-collapse:collapse;margin:8px 0}
+.doc th,.doc td{border:1px solid #cfd6d2;padding:6px 5px}
+.doc th{background:#f2f5f3;font-weight:700}
+.doc td.n{text-align:right;font-variant-numeric:tabular-nums}
+.doc .sum{font-size:14px;font-weight:800;text-align:right;margin-top:6px}
+.stamp{display:inline-block;border:2px solid #d62828;color:#d62828;border-radius:50%;width:42px;height:42px;line-height:38px;text-align:center;font-weight:800;font-size:11px;transform:rotate(-12deg);vertical-align:middle;margin-left:4px}
+.wm{text-align:center;color:#d62828;font-weight:700;margin-top:10px;font-size:12px}
+</style>
+</head>
+<body>
+
+<!-- 로그인 -->
+<section id="login" class="screen">
+  <div class="lg-logo"><svg viewBox="0 0 64 64"><path d="M32 54C32 40 24 30 10 28c2 14 10 24 22 26z" fill="#12a150"/><path d="M32 54c0-18 8-30 24-34-2 18-10 30-24 34z" fill="#1fc26a"/><circle cx="32" cy="16" r="6" fill="#0b7d3c"/></svg></div>
+  <h1>로라</h1>
+  <p class="tag">부탁하면 준비하고, 승인은 버튼 한 번</p>
+  <form class="lg-box" id="lgForm" autocomplete="off">
+    <label for="lgId">아이디</label>
+    <input id="lgId" inputmode="latin" autocapitalize="off" spellcheck="false" placeholder="아이디">
+    <label for="lgPw">비밀번호</label>
+    <input id="lgPw" type="password" inputmode="numeric" placeholder="비밀번호">
+    <div class="lg-err" id="lgErr"></div>
+    <button class="btn-big" type="submit">로그인</button>
+    <button class="lg-help" type="button" id="lgHelp">로그인 정보를 모르겠어요</button>
+  </form>
+  <button id="installBtn" class="hide">📲 홈 화면에 앱 설치하기</button>
+  <p class="lg-foot">하이앤트레이딩 · 오라방 전용 비서 (데모)</p>
+</section>
+
+<!-- 앱 -->
+<section id="app" class="screen hide">
+  <header>
+    <div class="av"><svg viewBox="0 0 64 64"><path d="M32 54C32 40 24 30 10 28c2 14 10 24 22 26z" fill="#fff"/><path d="M32 54c0-18 8-30 24-34-2 18-10 30-24 34z" fill="#d6f5e2"/><circle cx="32" cy="16" r="6" fill="#fff"/></svg></div>
+    <div>
+      <div class="hd-t" id="hdTitle">로라</div>
+      <div class="hd-s"><span class="dot"></span><span id="hdSub">아빠 PC 연결됨</span></div>
+    </div>
+    <div class="hd-r">
+      <button class="ibtn" id="spkBtn" aria-label="소리"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path id="spkWave" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path id="spkMute" d="m22 9-6 6M16 9l6 6"/></svg></button>
+    </div>
+  </header>
+
+  <main>
+    <div class="view" id="v-chat">
+      <div id="msgs"></div>
+      <div class="chips" id="chips"></div>
+      <form class="inbar" id="inForm">
+        <div class="inwrap">
+          <input id="inp" placeholder="로라에게 부탁하기" autocomplete="off" enterkeyhint="send">
+          <button type="button" id="mic" aria-label="말로 하기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        </div>
+        <button id="sendBtn" type="submit" aria-label="보내기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      </form>
+    </div>
+    <div class="view hide" id="v-log"></div>
+    <div class="view hide" id="v-conn"></div>
+    <div class="view hide" id="v-set"></div>
+  </main>
+
+  <nav>
+    <button data-v="chat" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>채팅</button>
+    <button data-v="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></svg>작업 기록<span class="nb hide" id="logBadge">0</span></button>
+    <button data-v="conn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>연결 관리</button>
+    <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>설정</button>
+  </nav>
+</section>
+
+<div id="noti"><div class="av"><svg viewBox="0 0 64 64" width="26" height="26"><path d="M32 54C32 40 24 30 10 28c2 14 10 24 22 26z" fill="#fff"/><path d="M32 54c0-18 8-30 24-34-2 18-10 30-24 34z" fill="#d6f5e2"/><circle cx="32" cy="16" r="6" fill="#fff"/></svg></div><div><div class="nt">로라 · 지금</div><div class="nh" id="notiH"></div><div class="nm" id="notiM"></div></div></div>
+<div id="sheetBg"></div>
+<div id="sheet"></div>
+<div id="toast"></div>
+
+<script>
+/* ===== 기본 도구 ===== */
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const won = n => Math.round(n).toLocaleString('ko-KR') + '원';
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hm = (d = new Date()) => d.toTimeString().slice(0, 5);
+const LEAF = '<svg viewBox="0 0 64 64"><path d="M32 54C32 40 24 30 10 28c2 14 10 24 22 26z" fill="#fff"/><path d="M32 54c0-18 8-30 24-34-2 18-10 30-24 34z" fill="#d6f5e2"/><circle cx="32" cy="16" r="6" fill="#fff"/></svg>';
+const demo = t => `<div class="demo">🧪 ${t}</div>`;
+
+/* ===== 저장 ===== */
+const DEF = () => ({ login: false, log: [], brain: 'local', voice: false, noti: true,
+  conn: { pc: true, store: true, mail: true, bot: true, wing: false, pay: false },
+  usage: { gemini: 3200, claude: 41 } });
+let S;
+try { S = Object.assign(DEF(), JSON.parse(localStorage.getItem('lora') || '{}')); } catch (e) { S = DEF(); }
+const save = () => localStorage.setItem('lora', JSON.stringify(S));
+
+/* ===== 공통 UI ===== */
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.k); toast.k = setTimeout(() => t.classList.remove('show'), 2300); }
+function sheet(html) { const s = $('#sheet'); s.innerHTML = '<div class="grab"></div>' + html; s.scrollTop = 0; s.classList.add('show'); $('#sheetBg').classList.add('show'); return s; }
+function closeSheet() { $('#sheet').classList.remove('show'); $('#sheetBg').classList.remove('show'); }
+$('#sheetBg').onclick = closeSheet;
+
+const msgs = $('#msgs');
+const down = () => requestAnimationFrame(() => { msgs.scrollTop = msgs.scrollHeight; });
+function bubble(who, html) {
+  const w = document.createElement('div'); w.className = 'row ' + who;
+  w.innerHTML = who === 'lora' ? `<div class="av">${LEAF}</div><div class="bub">${html}</div>` : `<div class="bub">${html}</div>`;
+  msgs.append(w); down(); return w;
+}
+function card(html) {
+  const w = document.createElement('div'); w.className = 'row lora';
+  w.innerHTML = `<div class="av sp"></div><div class="card">${html}</div>`;
+  msgs.append(w); down(); return w.querySelector('.card');
+}
+function inlineChips(list) {
+  const w = document.createElement('div'); w.className = 'inline-chips';
+  list.forEach(([l, t]) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = l; b.onclick = () => send(t); w.append(b); });
+  msgs.append(w); down();
+}
+async function say(text, wait = true) {
+  if (wait) { const t = bubble('lora', '<span class="dots"><i></i><i></i><i></i></span>'); await sleep(450 + Math.min(text.length * 12, 900)); t.remove(); }
+  bubble('lora', text); speak(text);
+}
+async function steps(title, list) {
+  const c = card(`<div class="steps"><div class="steps-h">⚙️ ${title}</div></div>`);
+  const box = c.querySelector('.steps');
+  for (const s of list) {
+    const li = document.createElement('div'); li.className = 'st run'; li.innerHTML = '<span class="ic"></span>' + s;
+    box.append(li); down();
+    await sleep(600 + Math.random() * 500);
+    li.className = 'st ok';
+  }
+  await sleep(200);
+  return c;
+}
+function choice(c) { return new Promise(res => c.querySelectorAll('[data-a]').forEach(b => b.onclick = () => res(b.dataset.a))); }
+function lock(c, label, cls = '') {
+  c.querySelectorAll('button,input,textarea').forEach(x => x.disabled = true);
+  c.querySelectorAll('[contenteditable]').forEach(x => x.contentEditable = false);
+  const b = c.querySelector('.btns'); if (b) b.outerHTML = `<div class="done-pill ${cls}">${label}</div>`;
+}
+let unseen = 0;
+function addLog(icon, title, sub, status = 'ok') {
+  S.log.unshift({ icon, title, sub, status, t: Date.now() }); save();
+  if (cur !== 'log') { unseen++; const b = $('#logBadge'); b.textContent = unseen; b.classList.remove('hide'); }
+}
+
+/* ===== 소리 (TTS) ===== */
+function speak(html) {
+  if (!S.voice || !window.speechSynthesis) return;
+  const t = html.replace(/<[^>]+>/g, ' ').replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').replace(/\s+/g, ' ').trim();
+  if (!t) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = 1.05; speechSynthesis.speak(u);
+}
+function paintSpk() { $('#spkWave').style.display = S.voice ? '' : 'none'; $('#spkMute').style.display = S.voice ? 'none' : ''; }
+$('#spkBtn').onclick = () => { S.voice = !S.voice; save(); paintSpk(); toast(S.voice ? '🔊 로라가 대답을 소리로 읽어 드려요' : '🔇 소리 끔'); };
+
+/* ===== 두뇌 ===== */
+const BRAIN = { local: '로컬 Qwen · 무료', gemini: 'Gemini', claude: 'Claude' };
+function paintHead() { $('#hdSub').textContent = (S.conn.pc ? '아빠 PC 연결됨' : 'PC 꺼짐') + ' · 🧠 ' + BRAIN[S.brain]; }
+async function charge() {
+  if (S.brain === 'gemini') { S.usage.gemini += 40; if (S.usage.gemini >= 10000) { S.usage.gemini = 10000; S.brain = 'local'; save(); paintHead(); await say('이번 달 Gemini 한도(1만 원)를 다 써서 <b>로컬 무료 두뇌로 자동 전환</b>했어요.'); } }
+  if (S.brain === 'claude') { S.usage.claude = Math.round((S.usage.claude + 0.6) * 10) / 10; if (S.usage.claude >= 200) { S.usage.claude = 200; S.brain = 'local'; save(); paintHead(); await say('이번 달 Claude 한도($200)를 다 써서 <b>로컬 무료 두뇌로 자동 전환</b>했어요.'); } }
+  save();
+}
+
+/* ===== 대화 흐름 ===== */
+let busy = false;
+async function send(text) {
+  text = (text || '').trim();
+  if (!text || busy) return;
+  busy = true; $('#sendBtn').disabled = true;
+  bubble('me', esc(text)); $('#inp').value = '';
+  try { await charge(); await route(text); }
+  catch (e) { console.error(e); await say('앗, 중간에 문제가 생겼어요. 다시 한 번 말씀해 주세요.'); }
+  finally { busy = false; $('#sendBtn').disabled = false; }
+}
+async function route(t) {
+  const x = t.replace(/\s+/g, ' ');
+  if (/견적/.test(x)) return doQuote(x);
+  if (/리뷰|후기|별점/.test(x)) return doReview();
+  if (/최저가|싸게|사\s?줘|사다|구매해|구입|장\s?봐|주문해\s?줘|시켜\s?줘/.test(x)) return doShop(x);
+  if (/주문|발송|배송|송장|들어온/.test(x)) return doOrders();
+  if (/문의|톡톡|질문|답변/.test(x)) return doInquiry();
+  if (/메일|이메일|편지/.test(x)) return doMail();
+  if (/브리핑|오늘|요약|일정|할\s?일|뭐\s?있/.test(x)) return doBrief();
+  if (/재고/.test(x)) return doStock();
+  if (/안녕|하이|반가|로라/.test(x)) return say('네, 오라방님! 무엇을 도와드릴까요? 아래 버튼을 눌러도 되고, 🎤 눌러서 말로 하셔도 돼요.');
+  if (/고마|감사|땡큐|수고|잘했/.test(x)) return say('천만에요 😊 필요하면 언제든 불러 주세요. 저는 아빠 PC에서 24시간 대기 중이에요.');
+  await say('아직 데모 버전이라 할 수 있는 일이 정해져 있어요. 이런 건 바로 해 드릴 수 있어요 👇');
+  inlineChips(QUICK.slice(0, 6));
+}
+
+/* 1) 주문 확인 → 발송 승인 */
+const ORDERS = [
+  { ch: 'n', chn: '스마트스토어', name: '브로몰딩 듀라 테이블 1800', opt: '고정식 · 화이트', qty: 10, price: 890000, who: '김*수 (○○초등학교)', addr: '경기 수원시' },
+  { ch: 'c', chn: '쿠팡', name: '스텐 이동식 펜스 1.2×2m', opt: '바퀴형', qty: 6, price: 390000, who: '이*진', addr: '서울 강서구' },
+  { ch: 'n', chn: '스마트스토어', name: '스텐 이동식 펜스 1.2×2m', opt: '바퀴형', qty: 20, price: 1300000, who: '박*호 (△△기획)', addr: '인천 연수구' },
+];
+async function doOrders() {
+  await steps('주문 확인 중', ['스마트스토어 접속 (커머스 API)', '쿠팡 Wing 주문 조회', '재고 장부와 맞춰 보기']);
+  await say('신규 주문 <b>3건</b>이에요. 재고는 모두 충분해요. 발송할 주문을 골라 주세요.');
+  const c = card(`<div class="ch">📦 신규 주문 <span class="tag">스마트스토어 2 · 쿠팡 1</span></div>` +
+    ORDERS.map((o, i) => `<label class="ord"><input type="checkbox" checked data-i="${i}"><div><div class="t">${o.name} <b>×${o.qty}</b></div>
+    <div class="s"><span class="chn ${o.ch}">${o.chn}</span>${o.opt} · ${o.who} · ${o.addr}</div><div class="s">${won(o.price)} · 결제완료</div></div></label>`).join('') +
+    `<div class="btns"><button class="pri" data-a="ok">선택한 3건 발송 승인</button><button data-a="no">나중에</button></div>` + demo('데모라 실제 발송은 되지 않아요'));
+  const okb = c.querySelector('[data-a=ok]');
+  c.addEventListener('change', () => { const n = c.querySelectorAll('input:checked').length; okb.textContent = n ? `선택한 ${n}건 발송 승인` : '주문을 골라 주세요'; okb.disabled = !n; });
+  const a = await choice(c);
+  if (a === 'no') { lock(c, '보류함', 'no'); addLog('📦', '주문 발송 보류', '신규 주문 3건', 'wt'); return say('알겠어요. 오후 5시에 한 번 더 알려 드릴게요.'); }
+  const sel = [...c.querySelectorAll('input:checked')].map(i => ORDERS[i.dataset.i]);
+  lock(c, `✓ ${sel.length}건 승인됨 · ${hm()}`);
+  await steps('발송 처리 중', ['송장번호 발급 (CJ대한통운)', '스마트스토어·쿠팡에 송장 입력', '재고 장부에서 빼기', '고객에게 발송 알림']);
+  card(`<div class="ch">✅ 발송 처리 완료 <span class="tag">${sel.length}건</span></div><div class="cb">` +
+    sel.map((o, i) => `<div class="inv"><span>${o.name} ×${o.qty}<br><span class="s">${o.who}</span></span><b>${'6' + (8812340 + i * 731) + '5521'}</b></div>`).join('') +
+    `</div>` + demo('데모라 실제 송장·고객 알림은 나가지 않았어요'));
+  addLog('📦', `주문 ${sel.length}건 발송 처리`, sel.map(o => o.name + ' ×' + o.qty).join(', '));
+  await say('발송 처리 끝났어요. 남은 펜스 재고가 <b>18개</b>라 안전재고(20개)보다 적어요. 다음 사입 때 같이 챙길까요?');
+  inlineChips([['📋 재고 보기', '재고 확인해줘'], ['☀️ 오늘 브리핑', '오늘 브리핑']]);
+}
+
+/* 2) 최저가 구매 → 결제는 아빠가 직접 */
+async function doShop(x) {
+  let item = (x.match(/(.+?)\s*(최저가|싸게|가장 싼|제일 싼|사\s?줘|사다|구매|구입|주문해|시켜)/) || [])[1] || '';
+  item = item.replace(/(로|으로|좀|를|을|하나|한 개|그거)$/g, '').trim();
+  if (!item || item.length < 2) item = '계란 30구';
+  const egg = /계란|달걀/.test(item);
+  let base = egg ? 8980 : 12000 + (item.length * 1371) % 30000; base = Math.round(base / 10) * 10;
+  const offers = [
+    { shop: '쿠팡', d: '로켓프레시', price: base - 410, ship: 0, eta: '내일 새벽 7시 전' },
+    { shop: '네이버쇼핑', d: '○○농장 산지직송', price: base - 1290, ship: 3000, eta: '모레 도착' },
+    { shop: 'SSG', d: '쓱배송', price: base + 320, ship: 0, eta: '내일 오후' },
+  ].map(o => ({ ...o, tot: o.price + o.ship })).sort((a, b) => a.tot - b.tot);
+  await steps(`'${item}' 가격 비교 중`, ['쿠팡 검색', '네이버쇼핑 검색', 'SSG 검색', '배송비 포함 가격으로 정리']);
+  await say(`'${esc(item)}' 3곳을 비교했어요. 배송비까지 넣으면 <b>${offers[0].shop}</b>가 제일 싸요.`);
+  const c = card(`<div class="ch">💰 최저가 비교 <span class="tag">배송비 포함</span></div>` +
+    offers.map((o, i) => `<label class="off"><input type="radio" name="off${Date.now()}" value="${i}" ${i ? '' : 'checked'}><div><div class="t"><b>${o.shop}</b>${i ? '' : '<span class="badge">최저가</span>'}${o.ship === 0 && /새벽/.test(o.eta) ? '<span class="badge g">빠른배송</span>' : ''}</div>
+    <div class="s">${o.d} · ${o.eta}</div></div><div class="p">${won(o.tot)}<small>${o.ship ? '배송비 ' + won(o.ship) + ' 포함' : '무료배송'}</small></div></label>`).join('') +
+    `<div class="btns"><button class="pri" data-a="ok">이걸로 주문 준비</button><button data-a="no">취소</button></div>` + demo('데모라 실제 주문은 되지 않아요'));
+  const a = await choice(c);
+  if (a === 'no') { lock(c, '취소함', 'no'); return say('취소했어요. 필요하면 다시 불러 주세요.'); }
+  const o = offers[+c.querySelector('input:checked').value];
+  lock(c, `✓ ${o.shop} 선택 · ${won(o.tot)}`);
+  await steps('주문 준비 중', [`${o.shop} 장바구니에 담기`, '배송지: 오라방 집 (기본 배송지)', '쿠폰·적립금 확인']);
+  const p = card(`<div class="ch">🛒 결제 직전이에요</div><div class="cb"><div class="inv"><span>${esc(item)}<br><span class="s">${o.shop} · ${o.eta}</span></span><b>${won(o.tot)}</b></div></div>
+    <div class="lock"><span class="li">🔒</span><div><b>결제 비밀번호는 아빠가 직접</b><br><span class="s">로라는 비밀번호를 몰라요. 마지막 결제 버튼과 비밀번호는 언제나 아빠 몫이에요.</span></div></div>
+    <div class="btns"><button class="pri" data-a="ok">결제창 열기</button><button data-a="no">취소</button></div>` + demo('데모라 진짜 결제창은 열리지 않아요'));
+  const b = await choice(p);
+  if (b === 'no') { lock(p, '취소함', 'no'); return say('장바구니에만 담아 둘게요.'); }
+  const done = await new Promise(res => {
+    const s = sheet(`<div class="sh-pad"><h3>🔒 ${o.shop} 결제창 (데모)</h3><p>실제 앱에서는 여기서 <b>${o.shop} 결제 화면</b>이 열리고, 아빠가 직접 결제 비밀번호를 눌러요.</p>
+      <div class="inv"><span>결제 금액</span><b>${won(o.tot)}</b></div><p class="s" style="margin-top:10px">지금은 데모라 돈이 나가지 않아요.</p></div>
+      <div class="btns" style="padding:8px 20px"><button class="pri" id="payOk">결제했다고 치기</button><button id="payNo">닫기</button></div>`);
+    s.querySelector('#payOk').onclick = () => { closeSheet(); res(true); };
+    s.querySelector('#payNo').onclick = () => { closeSheet(); res(false); };
+  });
+  if (!done) { lock(p, '결제 안 함', 'no'); return say('결제는 안 했어요. 장바구니에 담겨 있어요.'); }
+  lock(p, `✓ 아빠가 결제함 · ${hm()}`);
+  card(`<div class="ch">✅ 주문 완료</div><div class="cb"><div class="inv"><span>주문번호</span><b>${Date.now().toString().slice(-10)}</b></div><div class="inv"><span>도착 예정</span><b>${o.eta}</b></div></div>` + demo('데모 주문이에요'));
+  addLog('💰', `${item} 최저가 구매`, `${o.shop} · ${won(o.tot)}`);
+  await say('주문 완료! 배송이 시작되면 알려 드릴게요 🚚');
+}
+
+/* 3) 리뷰 도우미 */
+const BUYS = [{ n: '행사용 접이식 의자 10개입', s: '쿠팡 · 11/28 구매' }, { n: '대형 차양 천막 3×3m', s: '스마트스토어 · 11/30 구매' }];
+const LINES = {
+  5: ['튼튼하고 마감이 깔끔해요. 행사 때 아주 잘 썼어요', '배송 빠르고 포장도 꼼꼼했어요. 재구매 의사 있어요', '가격 대비 품질이 훌륭합니다. 강력 추천해요'],
+  4: ['전체적으로 만족해요. 조립이 살짝 번거로웠어요', '쓸 만해요. 배송이 하루 늦었지만 상품은 좋아요', '가격 생각하면 괜찮은 선택이에요'],
+  3: ['무난해요. 사진과 색이 조금 달라요', '보통이에요. 가볍게 쓰기엔 괜찮아요', '가격만큼이에요. 마감이 조금 아쉬워요'],
+  2: ['기대보다 약해요. 오래 쓰기는 어려울 것 같아요', '포장이 부실해서 흠집이 있었어요', '설명과 다른 부분이 있어요'],
+  1: ['불량이 와서 교환 신청했어요', '품질이 많이 아쉬워요', '추천하기 어려워요'],
+};
+async function doReview() {
+  await steps('리뷰 쓸 상품 찾는 중', ['쿠팡 구매 내역 확인', '스마트스토어 구매 내역 확인', '리뷰 안 쓴 상품 고르기']);
+  await say('리뷰를 아직 안 쓴 상품이 <b>2개</b> 있어요. 별점이랑 한줄평만 골라 주시면 나머지는 제가 준비할게요.');
+  const c = card(`<div class="ch">⭐ 리뷰 도우미</div>
+    <div class="lab">상품</div><div class="sel" data-k="p">${BUYS.map((b, i) => `<button class="selb ${i ? '' : 'on'}" data-i="${i}">${b.n}<br><span class="s">${b.s}</span></button>`).join('')}</div>
+    <div class="lab">별점</div><div class="stars">${[1, 2, 3, 4, 5].map(n => `<button data-s="${n}" class="on">★</button>`).join('')}</div>
+    <div class="lab">한줄평 (누르면 아래에 들어가요)</div><div class="lines"></div>
+    <textarea class="line-in" rows="2"></textarea>
+    <div class="lab">사진 (갤러리에서 고르기)</div><div class="photos"><label class="ph-add"><input type="file" accept="image/*" multiple>＋<br>사진</label></div>
+    <div class="btns"><button class="pri" data-a="ok">리뷰 준비 완료</button><button data-a="no">나중에</button></div>` + demo('데모라 실제 쇼핑몰에 등록되지 않아요'));
+  let star = 5, prod = 0;
+  const ta = c.querySelector('.line-in'), lines = c.querySelector('.lines');
+  const paintLines = () => { lines.innerHTML = LINES[star].map((l, i) => `<button class="selb ${i ? '' : 'on'}">${l}</button>`).join(''); ta.value = LINES[star][0]; };
+  paintLines();
+  lines.onclick = e => { const b = e.target.closest('.selb'); if (!b || b.disabled) return; lines.querySelectorAll('.selb').forEach(x => x.classList.remove('on')); b.classList.add('on'); ta.value = b.textContent; };
+  c.querySelector('.stars').onclick = e => { const b = e.target.closest('[data-s]'); if (!b || b.disabled) return; star = +b.dataset.s; c.querySelectorAll('[data-s]').forEach(x => x.classList.toggle('on', +x.dataset.s <= star)); paintLines(); };
+  c.querySelector('[data-k=p]').onclick = e => { const b = e.target.closest('.selb'); if (!b || b.disabled) return; prod = +b.dataset.i; c.querySelectorAll('[data-k=p] .selb').forEach(x => x.classList.toggle('on', x === b)); };
+  const phBox = c.querySelector('.photos'); let nPh = 0;
+  c.querySelector('input[type=file]').onchange = e => { [...e.target.files].slice(0, 5 - nPh).forEach(f => { const im = document.createElement('img'); im.className = 'ph'; im.src = URL.createObjectURL(f); phBox.insertBefore(im, phBox.lastElementChild); nPh++; }); if (nPh >= 5) phBox.lastElementChild.classList.add('hide'); down(); };
+  const a = await choice(c);
+  if (a === 'no') { lock(c, '나중에 하기', 'no'); return say('알겠어요. 주말에 한 번 더 알려 드릴게요.'); }
+  const p = BUYS[prod], txt = ta.value.trim() || LINES[star][0];
+  lock(c, `✓ ${'★'.repeat(star)} · 사진 ${nPh}장`);
+  await steps('리뷰 등록 준비 중', [`${p.s.split(' ·')[0]} 리뷰 쓰기 화면 열기`, nPh ? `사진 ${nPh}장 크기 맞춰 올리기` : '사진 없이 진행', '별점·내용 채우기']);
+  const r = card(`<div class="ch">📝 등록 직전이에요</div><div class="cb"><b>${p.n}</b><div style="color:#ffb400;font-size:18px;margin:4px 0">${'★'.repeat(star)}<span style="color:#d6dbd8">${'★'.repeat(5 - star)}</span></div><div>${esc(txt)}</div></div>
+    <div class="lock"><span class="li">👆</span><div><b>마지막 [등록]은 아빠가 직접</b><br><span class="s">쇼핑몰 계정을 지키려고 마지막 버튼은 사람이 눌러요.</span></div></div>
+    <div class="btns"><button class="pri" data-a="ok">등록 누르기</button><button data-a="no">고치기</button></div>` + demo('데모라 실제로 올라가지 않아요'));
+  const b = await choice(r);
+  if (b === 'no') { lock(r, '다시 고르기', 'no'); return doReview(); }
+  lock(r, `✓ 등록 완료 · ${hm()}`);
+  addLog('⭐', '리뷰 등록', `${p.n} · ${'★'.repeat(star)}`);
+  await say('리뷰 등록 끝! 포인트가 들어오면 알려 드릴게요 🎁');
+}
+
+/* 4) 견적서 */
+async function doQuote(x) {
+  let co = (x.match(/([가-힣A-Za-z0-9○△()]+?)(?:에게|한테|에|으로|로)?\s*(?:보낼\s*)?견적/) || [])[1] || '';
+  if (!co || /^(견적|새|하나|빨리|좀)$/.test(co)) co = '○○상사';
+  const Q = [
+    { n: '브로몰딩 듀라 테이블 1800 (고정식)', p: 89000, q: 10, u: '개' },
+    { n: '스텐 이동식 펜스 1.2×2m', p: 65000, q: 20, u: '개' },
+    { n: '배송·설치비', p: 150000, q: 1, u: '식' },
+  ];
+  const qno = 'Q-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-0' + (S.log.filter(l => l.icon === '📄').length + 1);
+  await steps(`${co} 견적서 만드는 중`, ['단가표 불러오기', '수량별 도매가 적용', '부가세 계산']);
+  await say(`<b>${esc(co)}</b> 견적서 초안이에요. 수량은 +/− 로 바로 바꿀 수 있어요.`);
+  const c = card(`<div class="ch">📄 견적서 <span class="tag">${qno}</span></div>
+    <div class="cb s" style="padding-bottom:4px">받는 곳: <b style="color:var(--ink)">${esc(co)} 귀하</b> · 유효기간 14일</div>
+    <div class="qrows"></div><div class="tot"></div>
+    <div class="btns"><button data-a="pv">미리보기</button><button class="pri" data-a="ok">전송 승인</button></div>
+    <div class="btns" style="padding-top:0"><button data-a="no">취소</button></div>` + demo('데모라 실제 견적서는 보내지지 않아요'));
+  const sum = () => { const sup = Q.reduce((a, r) => a + r.p * r.q, 0); return { sup, vat: Math.round(sup * 0.1), all: sup + Math.round(sup * 0.1) }; };
+  const paint = () => {
+    c.querySelector('.qrows').innerHTML = Q.map((r, i) => `<div class="qr"><div class="t">${r.n}</div><div class="r2"><div class="stp"><button data-q="${i}" data-d="-1">−</button><span>${r.q}</span><button data-q="${i}" data-d="1">＋</button></div><span class="s">${r.u} × ${won(r.p)}</span><span class="amt">${won(r.p * r.q)}</span></div></div>`).join('');
+    const t = sum();
+    c.querySelector('.tot').innerHTML = `<div><span>공급가액</span><span>${won(t.sup)}</span></div><div><span>부가세 (10%)</span><span>${won(t.vat)}</span></div><div class="big"><span>합계</span><b>${won(t.all)}</b></div>`;
+  };
+  paint();
+  c.querySelector('.qrows').onclick = e => { const b = e.target.closest('[data-q]'); if (!b || b.disabled) return; const r = Q[b.dataset.q]; r.q = Math.max(0, r.q + (+b.dataset.d) * (r.u === '식' ? 1 : (r.q >= 10 ? 5 : 1))); paint(); };
+  const preview = () => {
+    const t = sum(), d = new Date();
+    const s = sheet(`<div class="sh-pad"><h3>견적서 미리보기</h3></div><div class="doc"><h4>견 적 서</h4>
+      <div class="two"><div><b>${esc(co)}</b> 귀하<br>견적번호 ${qno}<br>견적일 ${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.</div>
+      <div style="text-align:right"><b>하이앤트레이딩</b> <span class="stamp">직인</span><br>행사창고 · 대표 오라방<br>010-0000-0000</div></div>
+      <table><tr><th>품목</th><th>수량</th><th>단가</th><th>금액</th></tr>${Q.filter(r => r.q).map(r => `<tr><td>${r.n}</td><td class="n">${r.q}${r.u}</td><td class="n">${r.p.toLocaleString()}</td><td class="n">${(r.p * r.q).toLocaleString()}</td></tr>`).join('')}
+      <tr><td colspan="3">공급가액</td><td class="n">${t.sup.toLocaleString()}</td></tr><tr><td colspan="3">부가세</td><td class="n">${t.vat.toLocaleString()}</td></tr></table>
+      <div class="sum">합계 ${won(t.all)} (VAT 포함)</div><div class="wm">※ 데모 견적서 · 실제 효력 없음</div></div>
+      <div class="btns" style="padding:14px 16px 0"><button class="pri" id="pvClose">닫기</button></div>`);
+    s.querySelector('#pvClose').onclick = closeSheet;
+  };
+  let a;
+  while ((a = await choice(c)) === 'pv') preview();
+  if (a === 'no') { lock(c, '취소함', 'no'); return say('견적서는 임시 저장해 둘게요.'); }
+  if (!sum().sup) { lock(c, '취소함', 'no'); return say('수량이 모두 0이라 보내지 않았어요.'); }
+  const t = sum();
+  lock(c, `✓ 전송 승인 · ${won(t.all)}`);
+  await steps('견적서 보내는 중', ['PDF 만들기 (직인 포함)', `${co} 담당자 메일 찾기`, '메일 전송', '아빠봇에도 사본 보내기']);
+  card(`<div class="ch">✅ 견적서 전송 완료</div><div class="cb"><div class="inv"><span>받는 곳</span><b>${esc(co)}</b></div><div class="inv"><span>합계 (VAT 포함)</span><b>${won(t.all)}</b></div><div class="inv"><span>견적번호</span><b>${qno}</b></div></div>` + demo('데모라 실제 메일은 나가지 않았어요'));
+  addLog('📄', `${co} 견적서 전송`, `${qno} · ${won(t.all)}`);
+  await say('보냈어요! 사흘 안에 답이 없으면 한 번 더 챙겨 드릴게요.');
+}
+
+/* 5) 메일 정리 */
+async function doMail() {
+  await steps('메일 정리 중', ['네이버 메일 접속 (IMAP)', '안 읽은 메일 7통 읽기', '중요도 나누기']);
+  await say('안 읽은 메일 <b>7통</b> 중에 아빠가 보셔야 할 건 <b>2통</b>이에요.');
+  const c = card(`<div class="ch">✉️ 메일 정리 <span class="tag">안 읽은 7통</span></div>
+    <div class="grp">중요 2</div>
+    <div class="ml imp"><span class="mi">📝</span><div><b>[견적 요청] 12/20 송년행사 테이블 30개</b><div class="s">△△기획 · 오늘 08:41 · 설치 포함 견적 원함</div></div></div>
+    <div class="ml imp"><span class="mi">🧾</span><div><b>[세금계산서] 11월분 발행 안내</b><div class="s">세계이엔씨 · 어제 · 확인만 하면 됨</div></div></div>
+    <div class="grp">일반 2 · 광고 3</div>
+    <div class="ml"><span class="mi">🚚</span><div>택배 도착 알림 외 1통<div class="s">읽음 처리 추천</div></div></div>
+    <div class="ml"><span class="mi">📢</span><div>광고 메일 3통<div class="s">쇼핑몰 할인·뉴스레터</div></div></div>
+    <div class="btns"><button class="pri" data-m="reply">견적 요청 답장 쓰기</button><button data-m="clean">광고 정리</button></div>` + demo('데모라 실제 메일함은 바뀌지 않아요'));
+  c.querySelector('[data-m=clean]').onclick = async e => {
+    e.target.disabled = true; e.target.textContent = '✓ 정리함';
+    await steps('메일함 정리 중', ['광고 3통 → 보관함', '택배 알림 2통 읽음 처리']);
+    addLog('✉️', '광고 메일 정리', '보관함으로 3통 이동');
+    await say('광고는 보관함으로 옮겼어요. 지우진 않았으니 필요하면 다시 꺼낼 수 있어요.');
+  };
+  c.querySelector('[data-m=reply]').onclick = async e => {
+    e.target.disabled = true;
+    const d = card(`<div class="ch">✍️ 답장 초안 <span class="tag">△△기획</span></div>
+      <div class="draft">안녕하세요, 행사창고 오라방입니다.
+
+12월 20일 송년행사용 테이블 30개 문의 감사합니다.
+듀라 테이블 1800 (30개, 배송·설치 포함) 견적서를 첨부해 드립니다.
+당일 오전 설치, 행사 후 회수까지 진행 가능합니다.
+
+편하실 때 회신 부탁드립니다.
+감사합니다.</div>
+      <div class="btns"><button class="pri" data-a="ok">전송 승인</button><button data-a="ed">직접 고치기</button></div>` + demo('데모라 실제 메일은 나가지 않아요'));
+    const box = d.querySelector('.draft');
+    let a;
+    while ((a = await choice(d)) === 'ed') { box.contentEditable = true; box.focus(); d.querySelector('[data-a=ed]').textContent = '고치는 중…'; }
+    lock(d, `✓ 답장 전송 · ${hm()}`);
+    await steps('답장 보내는 중', ['견적서 PDF 첨부', '메일 전송']);
+    addLog('✉️', '△△기획 견적 답장', '테이블 30개 · 견적서 첨부');
+    await say('답장 보냈어요. 작업 기록에도 남겨 뒀어요.');
+  };
+}
+
+/* 6) 고객 문의 */
+async function doInquiry() {
+  await steps('문의 확인 중', ['스마트스토어 톡톡 확인', '쿠팡 상품 문의 확인', '재고 장부·가격표 보고 답변 쓰기']);
+  await say('답변 기다리는 문의가 <b>2건</b>이에요. 답변 초안을 써 뒀어요.');
+  const Qs = [
+    { q: '테이블 20개 다음 주 화요일에 빌릴 수 있나요?', a: '네, 12/8(화) 테이블 20개 대여 가능합니다. 배송·설치 포함 견적을 보내 드릴까요?', ch: 'n', chn: '톡톡' },
+    { q: '펜스 100개 이상 사면 도매가 있나요?', a: '100개 이상은 개당 58,000원(부가세 별도) 도매가가 적용됩니다. 사업자 회원이면 세금계산서도 자동 발행돼요.', ch: 'c', chn: '쿠팡 문의' },
+  ];
+  for (const [i, x] of Qs.entries()) {
+    const c = card(`<div class="ch">💬 문의 ${i + 1} <span class="tag">${x.chn}</span></div>
+      <div class="cb"><div class="s">고객 질문</div><div style="margin:2px 0 10px">"${x.q}"</div><div class="s">로라 답변 초안</div></div>
+      <div class="draft" style="margin-top:0">${x.a}</div>
+      <div class="btns"><button class="pri" data-a="ok">이대로 답변</button><button data-a="no">아빠가 직접</button></div>` + demo('데모라 실제 답변은 안 나가요'));
+    const a = await choice(c);
+    lock(c, a === 'ok' ? `✓ 답변 완료 · ${hm()}` : '아빠봇으로 넘김', a === 'ok' ? '' : 'no');
+    if (a === 'ok') addLog('💬', '고객 문의 답변', x.q);
+  }
+  await say('문의 처리 끝났어요 👍');
+}
+
+/* 7) 재고 */
+async function doStock() {
+  await steps('재고 확인 중', ['재고 장부 열기', '렌탈·판매 재고 나눠 보기']);
+  card(`<div class="ch">📋 재고 현황 <span class="tag">판매 / 렌탈</span></div>
+    <div class="bf"><span class="bi">🪑</span><div><b>듀라 테이블 1800</b><div class="s">판매 112 · 렌탈 120 (40개 대여 중)</div></div><span class="bv">232</span></div>
+    <div class="bf w"><span class="bi">🚧</span><div><b>스텐 이동식 펜스</b><div class="s">판매 18 · 렌탈 80 · 안전재고 20</div></div><span class="bv">98 ⚠️</span></div>
+    <div class="bf"><span class="bi">⛺</span><div><b>대형 차양 천막 3×3m</b><div class="s">렌탈 전용</div></div><span class="bv">24</span></div>` + demo('데모용 가짜 숫자예요'));
+  await say('펜스 판매 재고가 안전재고보다 적어요. 렌탈 재고에서 10개 옮길까요? 옮기면 장부에 기록해 둘게요.');
+}
+
+/* 8) 오늘 브리핑 */
+async function doBrief() {
+  const d = new Date(), wd = '일월화수목금토'[d.getDay()];
+  await steps('오늘 할 일 모으는 중', ['주문·문의', '메일', '재고·렌탈 일정']);
+  card(`<div class="ch">☀️ ${d.getMonth() + 1}월 ${d.getDate()}일 (${wd}) 브리핑</div>
+    <div class="bf"><span class="bi">📦</span><div><b>새 주문</b><div class="s">스마트스토어 2 · 쿠팡 1</div></div><span class="bv">3건</span></div>
+    <div class="bf"><span class="bi">💬</span><div><b>답변 기다리는 문의</b><div class="s">톡톡 1 · 쿠팡 1</div></div><span class="bv">2건</span></div>
+    <div class="bf"><span class="bi">✉️</span><div><b>중요 메일</b><div class="s">견적 요청 1 · 세금계산서 1</div></div><span class="bv">2통</span></div>
+    <div class="bf w"><span class="bi">⚠️</span><div><b>재고 주의</b><div class="s">스텐 펜스 판매 재고 18개 (안전재고 20)</div></div><span class="bv">확인</span></div>
+    <div class="bf"><span class="bi">🔁</span><div><b>렌탈 반납</b><div class="s">테이블 40개 · 오후 3시 · △△기획</div></div><span class="bv">오늘</span></div>
+    <div class="bf"><span class="bi">📈</span><div><b>어제 매출</b><div class="s">스마트스토어 + 쿠팡</div></div><span class="bv">1,280,000원</span></div>` + demo('데모용 가짜 숫자예요'));
+  await say('오늘은 <b>주문 발송</b>부터 하시면 좋아요. 뭐부터 할까요?');
+  inlineChips([['📦 주문 확인', '주문 확인해줘'], ['💬 문의 답변', '문의 답변해줘'], ['✉️ 메일 정리', '메일 정리해줘']]);
+}
+
+/* ===== 빠른 버튼 ===== */
+const QUICK = [
+  ['📦 주문 확인', '오늘 들어온 주문 확인해줘'],
+  ['🥚 계란 30구 최저가', '계란 30구 최저가로 사줘'],
+  ['⭐ 리뷰 써줘', '리뷰 써줘'],
+  ['📄 ○○상사 견적서', '○○상사에 견적서 만들어줘'],
+  ['✉️ 메일 정리', '메일 정리해줘'],
+  ['☀️ 오늘 브리핑', '오늘 브리핑'],
+  ['💬 문의 답변', '문의 답변해줘'],
+];
+QUICK.forEach(([l, t]) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = l; b.onclick = () => send(t); $('#chips').append(b); });
+$('#inForm').onsubmit = e => { e.preventDefault(); send($('#inp').value); };
+
+/* ===== 음성 입력 ===== */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+$('#mic').onclick = () => {
+  if (!SR) return toast('이 브라우저는 음성 입력이 안 돼요. 크롬으로 열어 주세요');
+  if (rec) { rec.stop(); return; }
+  rec = new SR(); rec.lang = 'ko-KR'; rec.interimResults = true;
+  const inp = $('#inp'); let finalT = '';
+  $('#mic').classList.add('on'); inp.placeholder = '듣고 있어요… 말씀하세요';
+  rec.onresult = e => { let t = ''; for (const r of e.results) t += r[0].transcript; inp.value = t; if (e.results[e.results.length - 1].isFinal) finalT = t; };
+  rec.onerror = e => toast(e.error === 'not-allowed' ? '마이크 권한을 허용해 주세요' : '잘 못 들었어요. 다시 눌러 주세요');
+  rec.onend = () => { $('#mic').classList.remove('on'); inp.placeholder = '로라에게 부탁하기'; rec = null; if ((finalT || inp.value).trim()) send(finalT || inp.value); };
+  rec.start();
+};
+
+/* ===== 탭 ===== */
+let cur = 'chat';
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.v));
+function go(v) {
+  cur = v;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  ['chat', 'log', 'conn', 'set'].forEach(k => $('#v-' + k).classList.toggle('hide', k !== v));
+  if (v === 'log') { unseen = 0; $('#logBadge').classList.add('hide'); renderLog(); }
+  if (v === 'conn') renderConn();
+  if (v === 'set') renderSet();
+  if (v === 'chat') down();
+}
+
+function renderLog() {
+  const L = S.log;
+  $('#v-log').innerHTML = `<div class="pg"><h2>작업 기록</h2><p class="lead">로라가 처리한 일이 모두 남아요. 아빠가 승인한 것만 실행돼요.</p>` +
+    (L.length ? `<div class="box">` + L.map(l => { const d = new Date(l.t); return `<div class="it"><span class="ii">${l.icon}</span><div class="tx"><div class="tt">${esc(l.title)}</div><div class="s">${esc(l.sub || '')}</div><div class="s">${d.getMonth() + 1}/${d.getDate()} ${hm(d)}</div></div><span class="pill ${l.status === 'ok' ? 'ok' : 'wt'}">${l.status === 'ok' ? '완료' : '보류'}</span></div>`; }).join('') + `</div>`
+      : `<div class="empty"><div class="e">🗂️</div>아직 처리한 일이 없어요.<br>채팅에서 로라에게 부탁해 보세요.</div>`) + `</div>`;
+}
+
+const CONN = [
+  { k: 'pc', i: '🖥️', n: '아빠 PC (실행 본부)', how: '로컬 프로그램 · 24시간', fixed: true },
+  { k: 'bot', i: '✈️', n: '아빠봇 (텔레그램)', how: '알림·승인 보조 창구', fixed: true },
+  { k: 'store', i: '🟢', n: '네이버 스마트스토어', how: '커머스 API 키', steps: ['스마트스토어 판매자센터 → 커머스API센터', '애플리케이션 등록 → 앱 ID·시크릿 발급', '아빠 PC 금고에 키 저장 (로라는 비밀번호를 몰라요)'] },
+  { k: 'mail', i: '✉️', n: '네이버 메일', how: 'IMAP + 메일 전용 비밀번호', steps: ['네이버 메일 환경설정 → IMAP 사용', '2단계 인증 → 애플리케이션 비밀번호 발급', '진짜 비밀번호 대신 메일 전용 비밀번호만 사용'] },
+  { k: 'wing', i: '🛒', n: '쿠팡 Wing (판매)', how: '오픈API 키', steps: ['쿠팡 Wing → 판매자정보 → 추가판매정보', 'OPEN API 키 발급 (Access·Secret)', '키는 180일마다 재발급 → 만료 전에 로라가 알려 드려요'] },
+  { k: 'pay', i: '💳', n: '결제 수단', how: '연결하지 않음 · 결제는 항상 아빠가 직접', fixed: true, never: true },
+];
+function renderConn() {
+  const n = CONN.filter(c => S.conn[c.k]).length;
+  $('#v-conn').innerHTML = `<div class="pg"><h2>연결 관리</h2><p class="lead">${n}곳 연결됨 · 쇼핑몰마다 공식 통로(API)로 붙여요.</p>
+    <div class="note">🔐 <b>로라는 비밀번호를 몰라요.</b><br>쇼핑몰은 API 키, 메일은 전용 비밀번호만 써요. 본인인증·결제 비밀번호는 언제나 아빠가 직접 해요.</div>
+    <div class="box">` + CONN.map(c => `<div class="it"><span class="ii">${c.i}</span><div class="tx"><div class="tt">${c.n}</div><div class="s">${c.how}</div></div>${
+      c.never ? '<span class="pill no">연결 안 함</span>' : S.conn[c.k] ? `<span class="pill ok">● 연결됨</span>` : `<button class="conn-btn" data-c="${c.k}">연결하기</button>`}</div>`).join('') +
+    `</div><p class="ver">데모 화면이에요. 실제로 연결되지는 않아요.</p></div>`;
+  $('#v-conn').querySelectorAll('[data-c]').forEach(b => b.onclick = () => connect(b.dataset.c));
+  $('#v-conn').querySelectorAll('.it').forEach((el, i) => { const c = CONN[i]; if (S.conn[c.k] && !c.fixed) { el.style.cursor = 'pointer'; el.onclick = () => disconnect(c); } });
+}
+function connect(k) {
+  const c = CONN.find(x => x.k === k);
+  const s = sheet(`<div class="sh-pad"><h3>${c.i} ${c.n} 연결</h3><p>${c.how}로 연결해요. 처음 한 번만 하면 돼요.</p>
+    <ol class="sh-steps">${c.steps.map(x => `<li>${x}</li>`).join('')}</ol>
+    <p class="s">데모에서는 버튼만 누르면 연결된 것처럼 바뀌어요. 진짜 키는 넣지 마세요.</p></div>
+    <div class="btns" style="padding:8px 20px"><button class="pri" id="cOk">연결하기 (데모)</button><button id="cNo">닫기</button></div>`);
+  s.querySelector('#cNo').onclick = closeSheet;
+  s.querySelector('#cOk').onclick = async e => {
+    e.target.disabled = true; e.target.textContent = '연결 중…';
+    await sleep(1300);
+    S.conn[k] = true; save(); closeSheet(); renderConn();
+    toast(`✓ ${c.n} 연결됨`);
+    addLog('🔗', `${c.n} 연결`, c.how);
+  };
+}
+function disconnect(c) {
+  const s = sheet(`<div class="sh-pad"><h3>${c.i} ${c.n}</h3><p>연결을 끊으면 로라가 이곳 일을 더 이상 하지 않아요. 저장된 키도 바로 지워요.</p></div>
+    <div class="btns" style="padding:8px 20px"><button id="dOk" style="color:#d62828">연결 끊기</button><button class="pri" id="dNo">그대로 두기</button></div>`);
+  s.querySelector('#dNo').onclick = closeSheet;
+  s.querySelector('#dOk').onclick = () => { S.conn[c.k] = false; save(); closeSheet(); renderConn(); toast('연결을 끊었어요'); };
+}
+
+let deferred = null;
+function renderSet() {
+  const g = S.usage.gemini, cl = S.usage.claude;
+  $('#v-set').innerHTML = `<div class="pg"><h2>설정</h2><p class="lead">오라방님 · 하이앤트레이딩</p>
+    <div class="box"><div class="box-h">🧠 로라 두뇌</div>
+      <label class="brain"><input type="radio" name="br" value="local" ${S.brain === 'local' ? 'checked' : ''}><div style="flex:1"><div class="tt">로컬 Qwen <span class="pill ok">무료</span></div><div class="s">아빠 PC 그래픽카드에서 돌아가요. 개인정보가 밖으로 안 나가요.</div></div></label>
+      <label class="brain"><input type="radio" name="br" value="gemini" ${S.brain === 'gemini' ? 'checked' : ''}><div style="flex:1"><div class="tt">Gemini</div><div class="s">월 한도 10,000원 · ${won(g)} 사용</div><div class="gauge"><i class="${g > 8000 ? 'w' : ''}" style="width:${g / 100}%"></i></div></div></label>
+      <label class="brain"><input type="radio" name="br" value="claude" ${S.brain === 'claude' ? 'checked' : ''}><div style="flex:1"><div class="tt">Claude</div><div class="s">월 한도 $200 · $${cl} 사용</div><div class="gauge"><i class="${cl > 160 ? 'w' : ''}" style="width:${cl / 2}%"></i></div></div></label>
+      <div class="it"><span class="s">💡 한도를 다 쓰면 로컬 무료 두뇌로 자동으로 바뀌어요.</span></div></div>
+    <div class="box"><div class="box-h">알림·소리</div>
+      <div class="it"><div class="tx"><div class="tt">🔊 대답 소리로 듣기</div><div class="s">로라 대답을 읽어 드려요</div></div><label class="tg"><input type="checkbox" id="tgVoice" ${S.voice ? 'checked' : ''}><span></span></label></div>
+      <div class="it"><div class="tx"><div class="tt">🔔 새 주문 알림</div><div class="s">판단이 필요할 때만 알려요</div></div><label class="tg"><input type="checkbox" id="tgNoti" ${S.noti ? 'checked' : ''}><span></span></label></div></div>
+    <div class="box">
+      <button class="lnk ${deferred ? '' : 'hide'}" id="setInstall">📲 홈 화면에 앱 설치</button>
+      <button class="lnk" id="setReset">🧹 데모 처음부터 다시</button>
+      <button class="lnk red" id="setOut">로그아웃</button></div>
+    <p class="ver">로라 데모 v1.0 · 모든 데이터는 가짜예요<br>실제 주문·결제·전송은 일어나지 않아요</p></div>`;
+  $('#v-set').querySelectorAll('[name=br]').forEach(r => r.onchange = () => { S.brain = r.value; save(); paintHead(); toast('🧠 ' + BRAIN[r.value] + ' 두뇌로 바꿨어요'); });
+  $('#tgVoice').onchange = e => { S.voice = e.target.checked; save(); paintSpk(); };
+  $('#tgNoti').onchange = e => { S.noti = e.target.checked; save(); };
+  $('#setInstall').onclick = doInstall;
+  $('#setReset').onclick = () => { if (!confirm('작업 기록과 연결 상태를 처음으로 되돌릴까요?')) return; const keep = S.login; S = DEF(); S.login = keep; save(); paintHead(); paintSpk(); msgs.innerHTML = ''; greet(); go('chat'); toast('처음 상태로 돌렸어요'); };
+  $('#setOut').onclick = () => { S.login = false; save(); location.reload(); };
+}
+
+/* ===== 알림 (로라가 먼저 말 걸기) ===== */
+function notify(h, m, onTap) {
+  if (!S.noti) return;
+  $('#notiH').textContent = h; $('#notiM').textContent = m;
+  const n = $('#noti'); n.classList.add('show');
+  if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate([120, 60, 120]);
+  const hide = () => n.classList.remove('show');
+  const k = setTimeout(hide, 7000);
+  n.onclick = () => { clearTimeout(k); hide(); onTap && onTap(); };
+}
+
+/* ===== 시작 ===== */
+function greet() {
+  const d = new Date(), h = d.getHours();
+  msgs.innerHTML = `<div class="daychip"><span>${d.getMonth() + 1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일</span></div>`;
+  const hi = h < 11 ? '좋은 아침이에요' : h < 18 ? '안녕하세요' : '오늘도 수고 많으셨어요';
+  say(`${hi}, 오라방님! 저는 <b>로라</b>예요 🌱<br>아빠 PC에서 24시간 일하는 비서예요. 부탁만 하시면 제가 준비하고, <b>승인은 버튼 한 번</b>이면 끝나요.`, false);
+  setTimeout(() => { say('아래 버튼을 누르거나 🎤 눌러서 말로 부탁해 보세요.', false); }, 700);
+}
+function startApp() {
+  $('#login').classList.add('hide'); $('#app').classList.remove('hide');
+  paintHead(); paintSpk(); greet();
+  setTimeout(() => notify('📦 새 주문이 들어왔어요', '듀라 테이블 1800 × 10개 · ○○초등학교', async () => {
+    go('chat'); if (busy) return; busy = true;
+    try { await say('방금 들어온 주문까지 같이 확인할게요.'); await doOrders(); } finally { busy = false; }
+  }), 9000);
+}
+
+$('#lgForm').onsubmit = e => {
+  e.preventDefault();
+  const id = $('#lgId').value.trim().toLowerCase(), pw = $('#lgPw').value.trim();
+  if (id === 'orabang' && pw === '1234') { S.login = true; save(); startApp(); }
+  else { $('#lgErr').textContent = '아이디 또는 비밀번호가 맞지 않아요'; const b = $('.lg-box'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
+};
+$('#lgHelp').onclick = () => toast('준비팀(아들)에게 받은 아이디·비밀번호를 넣어 주세요');
+
+/* ===== 설치 (PWA) ===== */
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; if (!matchMedia('(display-mode: standalone)').matches) $('#installBtn').classList.remove('hide'); });
+async function doInstall() {
+  if (!deferred) return toast('크롬 ⋮ 메뉴 → "홈 화면에 추가"를 눌러 주세요');
+  deferred.prompt(); const r = await deferred.userChoice; deferred = null;
+  $('#installBtn').classList.add('hide');
+  if (r.outcome === 'accepted') toast('홈 화면에 로라가 생겼어요 🌱');
+}
+$('#installBtn').onclick = doInstall;
+window.addEventListener('appinstalled', () => { $('#installBtn').classList.add('hide'); });
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+if (S.login) startApp();
+</script>
+</body>
+</html>
